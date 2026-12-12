@@ -265,6 +265,51 @@ render width for (<text '告警 ✓'…>, <text '✓ 无告警：运行 0\n'…>
 | 四排后矮格子里的 GPU 曲线会把功耗行挤出边框 | GPU 窗口 `ctx.height < 10` 时先让位 sparkline，数字全部保住 |
 | 延迟窗口在宽格子里仍两行一指标，八行格子放不下第三项 | 分位数能塞进 avg 同一行时就内联（宽格子省 3 行），塞不下才换行/截尾；窄格子行为不变 |
 
+## 本轮补的收尾（启动卡在 startup_complete：★ 根因是继承来的代理）
+
+真机（Qwen4 档位）：进度报到 `startup_complete` 之后就没声了，界面一路刷
+`/health 未通过（首次生成很慢？）`，最后服务在 **8 分钟后自己消失**。
+
+**根因：`http_proxy` / `https_proxy` / `all_proxy` 被继承进了 sglang。**
+这台机器为了拉 GitHub 在终端里导出了代理，菜单进程继承了它；sglang 起完 HTTP 后
+**自己用 `requests` 回打 `127.0.0.1:<port>/model_info` 做 warmup**，而 `requests`
+不会为 localhost 自动绕过代理，于是这次回打被送到外网代理拿到 `502`：重试 120 次
+（约 8 分钟）后 `Initialization failed. warmup error` → `kill_process_tree` 自杀。
+这期间 `server_status` 永远停在 `Starting`，`/ready` 与 `/health` 永远 503 ——
+但 `POST /generate` 其实一直 200（现场实测 0.15s）。我们自己的 httpx 探测同样走了
+代理，`ready()` 拿到的是 `None`（不是 `False`），既不算就绪也不触发宽限，界面就
+一直挂着「/health 未通过」。
+
+现场证据：
+
+```
+/proc/<sglang>/environ → http_proxy=https_proxy=all_proxy=http://…:7890
+带代理 requests 打 127.0.0.1 → 502 (3s)；httpx → ReadTimeout
+curl --noproxy '*'     → /ready 200，POST /generate 200 (0.18s)
+修前日志：Initialization failed. warmup error …    （8 分钟后自杀）
+修后日志：The server is fired up and ready to roll! （/ready 随即 200）
+```
+
+| 缺陷 | 去处 |
+| --- | --- |
+| 子进程整份继承父进程环境，代理变量原样带进 sglang，warmup 回打本机被代理截走 | `_child_env` 永远下发 env，并把 `no_proxy` / `NO_PROXY` 合并进 `127.0.0.1,localhost,::1`（原有条目保留；`http_proxy` 本身不动，拉模型还要用） |
+| 我们自己的探测走代理：本机端点被送到外网代理，`ready()` 回 `None`、`health()` 回 `False` | `ServerClient` 的所有 httpx 调用一律 `trust_env=False` |
+| 就绪只认 `/health`，而这个版本 `SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION` 默认 True（真跑一次 1 token 生成，最快 1 秒才回） | `ready()` 走 `/ready`（不跑生成）当闸门，`/health` 只作确认；`/ready` 说没就绪时不去打 `/health`；404（老版本）→ `None` 退回 `/health` |
+| `health()` 超时 `min(1.5, timeout)` 偏紧 | `HEALTH_TIMEOUT = 12`、`READY_TIMEOUT = 2`；周期性状态探测一律走 `/ready` |
+| 只报日志里程碑，里程碑不动就一直不出声 | 无新里程碑时每 `PROGRESS_INTERVAL=5s` 报「在等什么（已等 Ns）」；`/ready` 通了但 `/health` 持续不过 → `HEALTH_GRACE_SECONDS=30s` 后收口成「已启动 + 提醒」 |
+| 看板每秒调 `healthy()` = 每秒往引擎塞一次生成 | `ServerHandle.healthy()` / `RemoteServer.healthy()` / `sgl status` 的 `_probe` 改为 `/ready` 优先（老版本才退回短超时 `/health`） |
+| `--host 0.0.0.0` 被当探测地址（绑 `::` 时压根连不上） | `ServerManager.client()` 把通配地址归一成 `127.0.0.1` |
+
+回归：`_child_env` 必须注入回环 `no_proxy`（空档位也要下发、原有条目保留）、
+`ServerClient` 在 `http_proxy` 指向黑洞时仍能探通本机、`/ready` 不过时不打
+`/health`、health 预算 ≥5s、慢几轮后才通也算就绪、宽限收口带提醒、老版本退回、
+进度不许沉默、进程死了不算就绪、404→None、通配地址归一，外加真 HTTP stub 的
+两条端到端（`/health` 每次 2.5s 仍判成功；`/health` 永远超预算时在宽限内收口）。
+
+**排查口诀**：服务日志已经 `startup complete`、菜单却说没就绪时，先
+`curl --noproxy '*' http://127.0.0.1:<port>/ready` 和 `POST /generate` 各打一次；
+两者不一致就是代理或状态机问题，别再怀疑「启动慢」。
+
 ## 还欠的（下次）
 
 - 交互列表一屏只画 13 项（inquirer 的 `MAX_OPTIONS_DISPLAYED_AT_ONCE`）。参数分组屏

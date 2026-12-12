@@ -32,17 +32,24 @@ from ..errors import (
     SglCliError,
     UnknownArgumentError,
 )
+from ..i18n import t
 from ..metrics.log_parser import parse_line
 from ..metrics.session import SessionTracker
 from ..metrics.snapshot import PrometheusSample
 from ..metrics.sources import GpuSource, LoadSource, LogSource, PrometheusSource
-from .client import ServerClient
+from .client import READY_TIMEOUT, ServerClient
 from .logs import LogBuffer
 from .process import ServerProcess, build_serve_command
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_READY_TIMEOUT = 180.0
+
+#: 通配监听地址（不能直接拿去探测，见 ``ServerManager.client``）。
+_WILDCARD_HOSTS = {"0.0.0.0", "::", "*", ""}
+
+#: 子进程的 ``no_proxy`` 必须覆盖本机回环（见 ``_child_env``）。
+_LOOPBACK_NO_PROXY = "127.0.0.1,localhost,::1"
 
 
 @dataclass
@@ -202,7 +209,16 @@ class ServerHandle:
     # ---- 控制 ----
 
     def healthy(self) -> bool:
-        return self.client.health()
+        """状态栏用的**廉价**探活：走 ``/ready``，绝不在采集线程里跑生成。
+
+        ``/health`` 在新版 sglang 里会真跑一次 1 token 生成（服务端按秒轮询），
+        每秒状态用它 = 每秒往引擎塞一个 health 生成任务，还把采集线程按住一两秒
+        —— 看板表现为「越看越卡」。老版本没有 ``/ready`` 时才退回短超时的 ``/health``。
+        """
+        ready = self.client.ready()
+        if ready is not None:
+            return ready
+        return self.client.health(timeout=READY_TIMEOUT)
 
     def model_info(self) -> dict[str, Any]:
         return self.client.model_info()
@@ -226,6 +242,14 @@ class ServerHandle:
 class ServerManager:
     """启动 / 停止 / 查询服务端。"""
 
+    #: ``/ready`` 已经通了、``/health``（会真跑一次生成）迟迟不过时，最多再宽限这些秒数。
+    #: 宽限过后按「已启动但健康检查未通过」收口：继续沉默干等三分钟，比一句实话
+    #: 更让人以为程序死了。
+    HEALTH_GRACE_SECONDS = 30.0
+    #: 日志没有新里程碑时，至少每这么多秒说一句在等什么（真机「卡在 startup_complete」
+    #: 就是因为老代码只报里程碑、里程碑不动就一直不出声）。
+    PROGRESS_INTERVAL = 5.0
+
     def __init__(self, config: ConfigManager | None = None) -> None:
         self.config = config or get_config()
         self._handle: ServerHandle | None = None
@@ -247,7 +271,12 @@ class ServerManager:
 
     def client(self, host: str | None = None, port: int | None = None) -> ServerClient:
         defaults = self.config.get_server_defaults()
-        return ServerClient(f"http://{host or defaults['host']}:{port or defaults['port']}")
+        target = str(host or defaults["host"])
+        if target in _WILDCARD_HOSTS:
+            # 通配监听地址不能当客户端目标：连 ``0.0.0.0`` 只是「碰巧能用」，
+            # 绑 ``::`` 时干脆连不上 —— 探测一律走回环。
+            target = "127.0.0.1"
+        return ServerClient(f"http://{target}:{port or defaults['port']}")
 
     # ---- 计划与校验 ----
 
@@ -475,17 +504,51 @@ class ServerManager:
     # ---- 就绪与健康 ----
 
     def _wait_ready(self, handle: ServerHandle, timeout: float, on_progress=None) -> bool:
+        """等服务端就绪：``/ready`` 当闸门，``/health`` 当确认。
+
+        真机翻过车的写法是「只认 ``/health`` + 1.5 秒超时」：那个端点会**真跑一次
+        1 token 生成**（服务端按秒轮询，上限 20 秒），首次生成慢的时候每次都超时，
+        于是日志都打到 ``startup_complete`` 了，菜单还干等 ``ready_timeout`` 一句话
+        不说 —— 用户看到的就是「卡住」。这里改三条：先问便宜的 ``/ready``；
+        ``/health`` 给足预算；没新里程碑也至少每 5 秒说一句在等什么。
+        """
         deadline = time.monotonic() + timeout
+        started = time.monotonic()
         stage = ""
+        last_spoke = 0.0
+        ready_since: float | None = None
+        state = t("server.wait_state_starting")
         while time.monotonic() < deadline:
             if not handle.process.is_alive():
                 return False
-            if handle.client.health():
-                return True
+            ready = handle.client.ready()  # 廉价：不跑生成
+            if ready is False:
+                state = t("server.wait_state_ready")
+            else:
+                if ready is True and ready_since is None:
+                    ready_since = time.monotonic()
+                if handle.client.health():
+                    return True
+                state = t("server.wait_state_health")
+                if (
+                    ready_since is not None
+                    and time.monotonic() - ready_since >= self.HEALTH_GRACE_SECONDS
+                ):
+                    # 服务自己说能接活、只是那次生成出不来：继续沉默干等更糟，
+                    # 收口成「已启动 + 提醒」，把判断交回给人。
+                    handle.warnings.append(t("server.health_grace_warning"))
+                    logger.warning(
+                        "_wait_ready: /ready 已通过但 /health 持续未通过，按已启动收口（不阻塞使用）"
+                    )
+                    return True
+            now = time.monotonic()
             message = self._progress_from_logs(handle)
+            if (not message or message == stage) and now - last_spoke >= self.PROGRESS_INTERVAL:
+                message = t("server.wait_progress", state=state, seconds=int(now - started))
             if message and message != stage and on_progress:
                 stage = message
                 on_progress(message)
+                last_spoke = now
             time.sleep(1.0)
         return False
 
@@ -621,14 +684,24 @@ def _child_env(environment: Mapping[str, Any] | None) -> dict[str, str] | None:
 
     必须是 ``os.environ`` 的**叠加**而不是替换：``Popen(env=…)`` 会整份替掉环境，
     直接传用户那几个 ``SGLANG_*`` 会把 ``PATH`` / ``HOME`` / ``CUDA_VISIBLE_DEVICES``
-    一并弄没，服务根本起不来。没给就返回 ``None``（继承，行为不变）。
+    一并弄没，服务根本起不来。
+
+    另外**永远**给 ``no_proxy`` 补上回环地址。这不是洁癖：sglang 起完 HTTP 后会自己
+    用 ``requests`` 回打 ``127.0.0.1:<port>/model_info`` 做 warmup，成功后才会把
+    ``server_status`` 置成 ``Up``。开发机为了拉 GitHub 常导出 ``http_proxy``，子进程
+    一继承，这次回打就被送到外网代理上 —— 代理访问不了本机端口，于是 warmup 重试
+    两分钟、``/ready`` 与 ``/health`` 一直 503（但真实生成其实能用），最后进程自己
+    ``kill_process_tree``。真机就是这么「卡在 startup_complete」的。
 
     只收 ``Mapping[str, Any]``：手改的 JSON 里 ``--paged-experts-host-memory-gb: 45``
     这类数字值也得能下发，因此统一转字符串。
     """
-    if not environment:
-        return None
-    return {**os.environ, **{str(k): str(v) for k, v in environment.items()}}
+    env = {**os.environ, **{str(k): str(v) for k, v in (environment or {}).items()}}
+    for key in ("no_proxy", "NO_PROXY"):
+        current = env.get(key, "").strip()
+        merged = f"{current},{_LOOPBACK_NO_PROXY}" if current else _LOOPBACK_NO_PROXY
+        env[key] = merged
+    return env
 
 
 # 内置参数表只有几十条，拿它拦人会把官方新参数全部误伤；同步过的表才有这个自信。

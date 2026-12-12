@@ -360,7 +360,7 @@ sgl dashboard --once 30000          # 渲染一帧就退出，适合 CI 冒烟
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-pytest                       # 734 个测试（Python 3.10 上从 sdist 跑同样全绿）
+pytest                       # 749 个测试（Python 3.10 上从 sdist 跑同样全绿）
 ruff check src tests scripts # 静态检查（`third_party/` 是参考用的上游副本，不在门禁里）
 python scripts/smoke_dashboard.py   # 逐个窗口渲染冒烟（含崩溃视图）
 python scripts/check_menu_pty.py    # 真 pty 驱一遍主页面 + 主菜单（中英各一轮）

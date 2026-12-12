@@ -16,7 +16,7 @@ from typing import Any
 from ..errors import SglCliError
 from ..metrics.session import SessionTracker
 from ..metrics.sources import GpuSource, LoadSource, LogSource, PrometheusSource
-from .client import ServerClient
+from .client import READY_TIMEOUT, ServerClient
 from .logs import LogBuffer
 
 # 健康探测节流：看板每秒一帧，别把 /health 打成-DDoS
@@ -82,7 +82,9 @@ class RemoteServerHandle:
         now = time.time()
         if self._health and now - self._health[0] < _HEALTH_TTL:
             return self._health[1]
-        ok = self.client.health()
+        # /ready 不跑生成：远端看板每秒刷新，用 /health 等于每秒往人家引擎塞一次生成。
+        ready = self.client.ready()
+        ok = ready if ready is not None else self.client.health(timeout=READY_TIMEOUT)
         self._health = (now, ok)
         return ok
 

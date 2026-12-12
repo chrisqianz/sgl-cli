@@ -15,6 +15,14 @@ import httpx
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 3.0
+#: ``/ready`` 只做 ``is_pause`` / ``is_healthy`` 判断，不跑生成 —— 就绪轮询用它，2 秒足够。
+READY_TIMEOUT = 2.0
+#: ``/health`` 在 sglang 里是**真跑一次 1 token 生成**（``SGLANG_ENABLE_HEALTH_ENDPOINT_GENERATION``
+#: 默认 True），服务端按秒轮询、上限 ``SGLANG_HEALTH_CHECK_TIMEOUT``（默认 20 秒）。
+#: 也就是**最快也要 1 秒**才可能回 200。以前这里只给 1.5 秒：卡被别的进程（例如另一个
+#: 推理服务）挤住时，首次生成远超 0.5 秒 → 每次探测都超时 → 就绪判定永远不通过，
+#: 真机表现就是「日志都打到 startup_complete 了，菜单还干等 3 分钟一句话不说」。
+HEALTH_TIMEOUT = 12.0
 
 
 class ServerUnavailable(Exception):
@@ -45,7 +53,9 @@ class ServerClient:
     ) -> httpx.Response:
         url = f"{self.base_url}{path}"
         try:
-            response = httpx.get(url, params=params, timeout=timeout or self.timeout)
+            response = httpx.get(
+                url, params=params, timeout=timeout or self.timeout, trust_env=False
+            )
         except httpx.HTTPError as exc:
             raise ServerUnavailable(url, type(exc).__name__) from exc
         if response.status_code >= 500:
@@ -63,10 +73,34 @@ class ServerClient:
 
     # ---- 探活与信息 ----
 
-    def health(self) -> bool:
-        """``/health`` 探活。返回 False 而非抛异常，供轮询使用。"""
+    def _status(self, path: str, *, timeout: float) -> int | None:
+        """GET 一次只取状态码；网络层失败回 ``None``（轮询用，绝不抛）。"""
+        url = f"{self.base_url}{path}"
         try:
-            return self._get("/health", timeout=min(1.5, self.timeout)).status_code == 200
+            return httpx.get(url, timeout=timeout, trust_env=False).status_code
+        except httpx.HTTPError as exc:
+            logger.debug("client: %s 探测失败：%s", path, exc)
+            return None
+
+    def ready(self, *, timeout: float = READY_TIMEOUT) -> bool | None:
+        """``/ready`` —— 不跑生成的就绪位。
+
+        返回 ``True`` / ``False``；``None`` 表示这个版本没有该端点（404）或压根连不上，
+        调用方应退回 ``/health``。就绪轮询必须先用它：``/health`` 会真跑一次生成，
+        拿它当「起没起来」的唯一判据会把慢首次生成误判成没起来。
+        """
+        code = self._status("/ready", timeout=timeout)
+        if code is None or code == 404:
+            return None
+        return code == 200
+
+    def health(self, *, timeout: float = HEALTH_TIMEOUT) -> bool:
+        """``/health`` 探活。返回 False 而非抛异常，供轮询使用。
+
+        超时必须给足：这个端点服务端自己要跑一次 1 token 生成再按秒轮询。
+        """
+        try:
+            return self._get("/health", timeout=timeout).status_code == 200
         except ServerUnavailable:
             return False
 
@@ -148,7 +182,7 @@ class ServerClient:
     def _post(self, path: str, **kw) -> httpx.Response:
         url = f"{self.base_url}{path}"
         try:
-            return httpx.post(url, timeout=self.timeout, **kw)
+            return httpx.post(url, timeout=self.timeout, trust_env=False, **kw)
         except httpx.HTTPError as exc:
             raise ServerUnavailable(url, type(exc).__name__) from exc
 
@@ -167,7 +201,18 @@ class ServerClient:
         while time.monotonic() < deadline:
             if is_alive is not None and not is_alive():
                 return False
-            if self.health():
+            if self.wait_health(timeout=max(0.5, min(3.0, deadline - time.monotonic()))):
                 return True
             time.sleep(interval)
         return False
+
+    def wait_health(self, *, timeout: float = HEALTH_TIMEOUT) -> bool:
+        """一次「能真正服务」的判定：先看 ``/ready``，再用 ``/health`` 确认。
+
+        顺序很重要：``/ready`` 便宜（不跑生成），先把它当闸门；只有服务自认为
+        可以接活之后才去跑 ``/health`` 的那次真生成，避免在还没就绪时反复
+        往服务里塞被遗弃的 health 生成任务。
+        """
+        if self.ready() is False:
+            return False
+        return self.health(timeout=timeout)

@@ -13,7 +13,7 @@ from ...config.profiles import add_recent_model, record_run
 from ...config.schemas import normalize_flag
 from ...i18n import t
 from ...server import ServerManager, get_server_manager
-from ...server.client import ServerClient
+from ...server.client import HEALTH_TIMEOUT, ServerClient
 from ...server.remote import RemoteServerHandle
 from ..output import (
     emit,
@@ -393,7 +393,10 @@ def _collect_rows(manager: ServerManager) -> list[dict[str, Any]]:
 def _probe(port: int, pid: int | None, *, managed: bool) -> dict[str, Any]:
     base_url = f"http://127.0.0.1:{port}"
     client = ServerClient(base_url, timeout=1.5)
-    healthy = client.health()
+    # 先问 /ready（不跑生成）；老版本没这端点才退回 /health，并给它足预算 ——
+    # /health 会真跑一次生成，1.5 秒超时会把「起来了」误判成「没起来」。
+    ready = client.ready()
+    healthy = ready if ready is not None else client.health(timeout=HEALTH_TIMEOUT)
     model = ""
     if healthy:
         try:

@@ -643,7 +643,12 @@
     "started": "Server started (PID {pid})",
     "starting": "Starting sglang serve…",
     "stopped": "Server stopped",
-    "stopping": "Stopping server…"
+    "stopping": "Stopping server…",
+    "wait_state_starting": "starting",
+    "wait_state_ready": "/ready not ready yet",
+    "wait_state_health": "/health not passing (first token slow?)",
+    "wait_progress": "{state} (waiting {seconds}s)",
+    "health_grace_warning": "Server is listening, but /health never passed within the grace window: the GPU may be contended by another process, or the first token is very slow. Check with `sgl status` or the live dashboard."
   },
   "settings": {
     "auto_metrics": "Auto-inject --enable-metrics",

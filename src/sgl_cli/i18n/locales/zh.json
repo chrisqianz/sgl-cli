@@ -643,7 +643,12 @@
     "started": "服务已启动（PID {pid}）",
     "starting": "正在启动 sglang serve…",
     "stopped": "服务已停止",
-    "stopping": "正在停止服务…"
+    "stopping": "正在停止服务…",
+    "wait_state_starting": "启动中",
+    "wait_state_ready": "/ready 未就绪",
+    "wait_state_health": "/health 未通过（首次生成很慢？）",
+    "wait_progress": "{state}（已等 {seconds}s）",
+    "health_grace_warning": "服务已在监听，但 /health 在宽限时间内没通过：可能卡被别的进程挤住，或首次生成很慢。用 `sgl status` 或实时看板确认能不能出 token。"
   },
   "settings": {
     "auto_metrics": "自动注入 --enable-metrics",

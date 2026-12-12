@@ -78,10 +78,32 @@ def test_build_plan_environment_defaults_to_empty(manager: ServerManager):
 # ---- _child_env：叠加而非替换 ----
 
 
-def test_child_env_none_when_empty_so_child_inherits():
-    """空 env 必须传 None：``Popen(env={})`` 会把子进程环境清空。"""
-    assert _child_env({}) is None
-    assert _child_env(None) is None
+def test_child_env_always_bypasses_proxy_for_loopback(monkeypatch):
+    """``no_proxy`` 必须永远覆盖回环 —— 否则 sglang 自己的 warmup 会被送到外网代理。
+
+    真机现场：开发机导出了 ``http_proxy=…:7890``，子进程继承后 ``requests`` 回打
+    ``127.0.0.1:30000/model_info`` 得到 502，warmup 重试到超时、``server_status``
+    永远停在 ``Starting``（``/ready``、``/health`` 一直 503），最后进程自杀。
+    """
+    monkeypatch.delenv("no_proxy", raising=False)
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.setenv("http_proxy", "http://192.168.124.24:7890")
+
+    assert _child_env(None) is not None  # 空档位也得下发，不能返回 None 让它继承代理
+    assert _child_env({}) is not None
+    for env in (_child_env(None), _child_env({})):
+        for key in ("no_proxy", "NO_PROXY"):
+            assert "127.0.0.1" in env[key]
+            assert "localhost" in env[key]
+        # 代理本身仍要保留：拉模型/依赖还得靠它
+        assert env["http_proxy"] == "http://192.168.124.24:7890"
+
+
+def test_child_env_keeps_existing_no_proxy(monkeypatch):
+    monkeypatch.setenv("no_proxy", "internal.example.com")
+    env = _child_env(None)
+    assert env["no_proxy"].startswith("internal.example.com,")
+    assert "127.0.0.1" in env["no_proxy"]
 
 
 def test_child_env_merges_over_the_parent():
@@ -112,10 +134,18 @@ def test_start_passes_merged_environment_to_the_process(manager: ServerManager, 
     assert boom["log_file"]  # 日志文件照旧
 
 
-def test_start_without_environment_passes_none(manager: ServerManager, boom):
+def test_start_without_environment_still_passes_loopback_no_proxy(manager: ServerManager, boom):
+    """没有档位环境变量时也要下发 env：``no_proxy`` 里必须带本机回环。
+
+    不能像以前那样传 ``None``（纯继承）：继承会把用户的 ``http_proxy`` 一并带进
+    sglang，warmup 回打本机端口就被送到代理上（见 ``_child_env`` 注释）。
+    """
     with pytest.raises(SglangNotFoundError):
         manager.start(model_path="/models/m", wait_ready=False)
-    assert boom["env"] is None
+    env = boom["env"]
+    assert env is not None
+    assert env["PATH"] == os.environ["PATH"]  # 仍然是继承，不是替换
+    assert "127.0.0.1" in env["no_proxy"]
 
 
 def test_start_keeps_argv_untouched_by_environment(manager: ServerManager, boom):
