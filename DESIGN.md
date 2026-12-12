@@ -401,8 +401,9 @@ sgl        # 无参数 → 交互菜单（主入口）
 | 版本 | 内容 | 状态 |
 |---|---|---|
 | **v0.1.0** | 骨架 + `serve/stop/list/doctor` + schema sync + profile CRUD + ★ 多窗口 dashboard（9 面板）+ `logs` | 本次交付：设计与可运行骨架 |
-| v0.1.1 | `chat` / `bench` 客户端 + `SessionLedger` 打通 session 面板 (local) 侧 | 计划 |
-| v0.1.2 | `system_info` / `settings` / `model` 页补全；归因表扩到 20 条 | 计划 |
+| **v0.1.1** | 修复：启动就绪判定与代理劫持（详见 CHANGELOG） | 已发布 |
+| v0.1.2 | `chat` / `bench` 客户端 + `SessionLedger` 打通 session 面板 (local) 侧 | 计划 |
+| v0.1.3 | `system_info` / `settings` / `model` 页补全；归因表扩到 20 条 | 计划 |
 | v0.2.0 | 面板自定义布局持久化 + 插件式面板（entry point）+ Textual 可选后端（`--ui textual`） | 计划 |
 | v0.3.0 | 官方 `sglang-router` 的多实例编排与观测（**管理面，非数据面**） | 计划 |
 

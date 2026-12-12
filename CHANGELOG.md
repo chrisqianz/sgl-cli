@@ -10,6 +10,28 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-12
+
+修一个会让服务「起了但永远不算起来」的启动故障。
+
+### 修复
+
+- **启动卡在 `startup_complete`**：sglang 起完 HTTP 后会自己回打
+  `127.0.0.1:<port>/model_info` 做 warmup，而它继承的 `http_proxy` 会把本机请求
+  也劫到外网代理，拿 502 后重试 120 次（约 8 分钟）再 `warmup error` 自杀；
+  这期间 `POST /generate` 正常 200，但 `/ready`、`/health` 一直是 503，
+  sgl-cli 于是一直显示「启动中」。现在：
+  - 子进程环境强制注入 `no_proxy=127.0.0.1,localhost,::1`（保留用户已有条目，
+    不碰 `http_proxy`，拉模型还要用）；
+  - sgl-cli 自己的探测请求 `trust_env=False`，不再被环境里的代理劫走。
+- **就绪判定**：以 `/ready` 作闸门、`/health` 作确认（`/health` 会真跑 1 token）。
+  等待期间每 5 秒报一次「在等什么、已经等了多久」；`/ready` 通了但 `/health`
+  迟迟不过时，30 秒后收口为「已启动」并附一条提醒，不再无限等。
+- **探测一致**：看板、`sgl status`、远程状态一律 `/ready` 优先，老版本 sglang
+  才退回短超时 `/health`。
+- **通配监听地址**：profile 里写 `0.0.0.0` / `::` / `*` 时，探测地址归一成
+  `127.0.0.1`，不再打不通。
+
 ## [0.1.0] - 2026-12-12
 
 第一个公开版本。
@@ -47,5 +69,6 @@
 - 版本探测依赖能读到 sglang 包元数据或 `sglang version`；两者都拿不到时显示未知，
   不会把 `usage:` 之类的输出当版本号。
 
-[Unreleased]: https://github.com/chrisqianz/sgl-cli/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/chrisqianz/sgl-cli/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.1
 [0.1.0]: https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.0
