@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sgl-cli"
+dynamic = ["version"]
+description = "SGLang 推理服务的终端控制台：服务生命周期管理 + 多窗口实时观测（会话/并发/性能/KV Cache/GPU/日志）"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Chris Qian" }]
+keywords = ["sglang", "cli", "llm", "inference", "tui", "monitoring", "console"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: System :: Monitoring",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "rich>=13.0.0",
+    "inquirer>=3.1.0",
+    "httpx>=0.24.0",
+    "PyYAML>=6.0",
+    "psutil>=5.9.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4.0", "pytest-cov>=4.1.0", "respx>=0.20.0", "ruff>=0.1.0"]
+clipboard = ["pyperclip>=1.8.0"]
+
+[project.urls]
+Homepage = "https://github.com/sgl-project/sglang"
+Documentation = "https://docs.sglang.ai"
+Repository = "https://github.com/chrisqianz/sgl-cli"
+Issues = "https://github.com/chrisqianz/sgl-cli/issues"
+
+[project.scripts]
+sgl = "sgl_cli.__main__:main"
+sgl-cli = "sgl_cli.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "sgl_cli.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sgl_cli = [
+    "config/data/*.json",
+    "i18n/locales/*.json",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+# third_party/ 是给参数表对齐用的上游代码副本、build/ 是打包产物，
+# 两者都不是本项目要维护的代码；不收进门禁的话 `ruff check .` 会喷几千行噪声。
+# DESIGN.md 里的代码块是给人看的设计示意图，不需要格式化器碰。
+extend-exclude = ["third_party", "build", "DESIGN.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "UP006", "UP007", "UP035"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

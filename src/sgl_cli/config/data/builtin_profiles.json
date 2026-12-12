@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "name": "通用对话 7B",
+      "model_path": "",
+      "description": "单卡 7B/8B，保守显存",
+      "arguments": {
+        "--mem-fraction-static": 0.88,
+        "--dtype": "auto"
+      }
+    },
+    {
+      "name": "通用对话 32B",
+      "model_path": "",
+      "description": "多卡 32B，TP=4",
+      "arguments": {
+        "--tp-size": 4,
+        "--mem-fraction-static": 0.85,
+        "--schedule-policy": "lpm"
+      }
+    },
+    {
+      "name": "高并发服务",
+      "model_path": "",
+      "description": "压满并发与大 KV",
+      "arguments": {
+        "--max-running-requests": 256,
+        "--max-total-tokens": 200000,
+        "--chunked-prefill-size": 16384,
+        "--schedule-conservativeness": 0.8
+      }
+    },
+    {
+      "name": "低延迟单流",
+      "model_path": "",
+      "description": "小批、关分块 prefill",
+      "arguments": {
+        "--max-running-requests": 8,
+        "--chunked-prefill-size": -1
+      }
+    },
+    {
+      "name": "MoE DeepSeek",
+      "model_path": "",
+      "description": "DP attention + EP MoE",
+      "arguments": {
+        "--enable-dp-attention": true,
+        "--ep-size": 8,
+        "--mem-fraction-static": 0.82
+      }
+    },
+    {
+      "name": "投机解码 EAGLE",
+      "model_path": "",
+      "description": "EAGLE 投机解码",
+      "arguments": {
+        "--speculative-algorithm": "EAGLE",
+        "--speculative-num-steps": 5,
+        "--speculative-eagle-topk": 4,
+        "--speculative-num-draft-tokens": 8
+      }
+    },
+    {
+      "name": "FP8 量化",
+      "model_path": "",
+      "description": "FP8 权重 + FP8 KV",
+      "arguments": {
+        "--quantization": "fp8",
+        "--kv-cache-dtype": "fp8_e4m3"
+      }
+    },
+    {
+      "name": "调试排障",
+      "model_path": "",
+      "description": "详细日志 + 关 CUDA graph",
+      "arguments": {
+        "--log-level": "debug",
+        "--log-requests": true,
+        "--disable-cuda-graph": true
+      }
+    }
+  ]
+}

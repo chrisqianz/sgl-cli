@@ -1,0 +1,691 @@
+{
+  "generated_at": "2026-12-10T00:00:00+00:00",
+  "sglang_version": "bundled-baseline",
+  "source": "bundled baseline (run `sgl sync` against an installed sglang)",
+  "arguments": {
+    "--model-path": {
+      "flags": [
+        "--model-path"
+      ],
+      "cli_flag": "--model-path",
+      "type": "str",
+      "group": "model",
+      "priority": 0,
+      "help": "Path of the model weights (local dir or HF repo id).",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "input"
+    },
+    "--tokenizer-path": {
+      "flags": [
+        "--tokenizer-path"
+      ],
+      "cli_flag": "--tokenizer-path",
+      "type": "str",
+      "group": "model",
+      "priority": 3,
+      "help": "Path of the tokenizer; defaults to --model-path.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "input"
+    },
+    "--served-model-name": {
+      "flags": [
+        "--served-model-name"
+      ],
+      "cli_flag": "--served-model-name",
+      "type": "str",
+      "group": "model",
+      "priority": 4,
+      "help": "Model name exposed via the OpenAI API.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "input"
+    },
+    "--dtype": {
+      "flags": [
+        "--dtype"
+      ],
+      "cli_flag": "--dtype",
+      "type": "str",
+      "group": "model",
+      "priority": 5,
+      "help": "Data type of model weights.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": "auto",
+      "choices": [
+        "auto",
+        "half",
+        "float16",
+        "bfloat16",
+        "float32"
+      ],
+      "ui": "select"
+    },
+    "--trust-remote-code": {
+      "flags": [
+        "--trust-remote-code"
+      ],
+      "cli_flag": "--trust-remote-code",
+      "type": "bool",
+      "group": "model",
+      "priority": 6,
+      "help": "Trust remote code when loading from the Hub.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--revision": {
+      "flags": [
+        "--revision"
+      ],
+      "cli_flag": "--revision",
+      "type": "str",
+      "group": "model",
+      "priority": 7,
+      "help": "Model revision / branch / commit.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "input"
+    },
+    "--download-dir": {
+      "flags": [
+        "--download-dir"
+      ],
+      "cli_flag": "--download-dir",
+      "type": "str",
+      "group": "model",
+      "priority": 8,
+      "help": "Override HF_HOME as the download cache.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "input"
+    },
+    "--load-format": {
+      "flags": [
+        "--load-format"
+      ],
+      "cli_flag": "--load-format",
+      "type": "str",
+      "group": "model",
+      "priority": 9,
+      "help": "How to load the weights.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": "auto",
+      "choices": [
+        "auto",
+        "pt",
+        "safetensors",
+        "np",
+        "gguf",
+        "mistral",
+        "bitsandbytes",
+        "dummy",
+        "remote",
+        "sharded_state"
+      ],
+      "ui": "select"
+    },
+    "--host": {
+      "flags": [
+        "--host"
+      ],
+      "cli_flag": "--host",
+      "type": "str",
+      "group": "serving",
+      "priority": 10,
+      "help": "Bind host.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": "127.0.0.1",
+      "ui": "input"
+    },
+    "--port": {
+      "flags": [
+        "--port"
+      ],
+      "cli_flag": "--port",
+      "type": "int",
+      "group": "serving",
+      "priority": 11,
+      "help": "Bind port.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 30000,
+      "ui": "number"
+    },
+    "--base-gpu-id": {
+      "flags": [
+        "--base-gpu-id"
+      ],
+      "cli_flag": "--base-gpu-id",
+      "type": "int",
+      "group": "serving",
+      "priority": 12,
+      "help": "First GPU id to use.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 0,
+      "ui": "number"
+    },
+    "--dist-init-addr": {
+      "flags": [
+        "--dist-init-addr"
+      ],
+      "cli_flag": "--dist-init-addr",
+      "type": "str",
+      "group": "serving",
+      "priority": 13,
+      "help": "Rendezvous addr for multi-node (host:port).",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "input"
+    },
+    "--nnodes": {
+      "flags": [
+        "--nnodes"
+      ],
+      "cli_flag": "--nnodes",
+      "type": "int",
+      "group": "serving",
+      "priority": 14,
+      "help": "Number of nodes.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 1,
+      "ui": "number"
+    },
+    "--node-rank": {
+      "flags": [
+        "--node-rank"
+      ],
+      "cli_flag": "--node-rank",
+      "type": "int",
+      "group": "serving",
+      "priority": 15,
+      "help": "Rank of this node.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 0,
+      "ui": "number"
+    },
+    "--enable-metrics": {
+      "flags": [
+        "--enable-metrics"
+      ],
+      "cli_flag": "--enable-metrics",
+      "type": "bool",
+      "group": "observability",
+      "priority": 1,
+      "help": "Expose Prometheus /metrics (sgl-cli injects this automatically).",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--tp-size": {
+      "flags": [
+        "--tp-size"
+      ],
+      "cli_flag": "--tp-size",
+      "type": "int",
+      "group": "parallel",
+      "priority": 20,
+      "help": "Tensor parallel size.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 1,
+      "ui": "number"
+    },
+    "--dp-size": {
+      "flags": [
+        "--dp-size"
+      ],
+      "cli_flag": "--dp-size",
+      "type": "int",
+      "group": "parallel",
+      "priority": 21,
+      "help": "Data parallel size.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 1,
+      "ui": "number"
+    },
+    "--ep-size": {
+      "flags": [
+        "--ep-size"
+      ],
+      "cli_flag": "--ep-size",
+      "type": "int",
+      "group": "parallel",
+      "priority": 22,
+      "help": "Expert parallel size (MoE).",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 1,
+      "ui": "number"
+    },
+    "--pp-size": {
+      "flags": [
+        "--pp-size"
+      ],
+      "cli_flag": "--pp-size",
+      "type": "int",
+      "group": "parallel",
+      "priority": 23,
+      "help": "Pipeline parallel size.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 1,
+      "ui": "number"
+    },
+    "--enable-dp-attention": {
+      "flags": [
+        "--enable-dp-attention"
+      ],
+      "cli_flag": "--enable-dp-attention",
+      "type": "bool",
+      "group": "parallel",
+      "priority": 24,
+      "help": "Data-parallel attention.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--enable-ep-moe": {
+      "flags": [
+        "--enable-ep-moe"
+      ],
+      "cli_flag": "--enable-ep-moe",
+      "type": "bool",
+      "group": "parallel",
+      "priority": 25,
+      "help": "Enable expert-parallel MoE.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--moe-a2a-backend": {
+      "flags": [
+        "--moe-a2a-backend"
+      ],
+      "cli_flag": "--moe-a2a-backend",
+      "type": "str",
+      "group": "parallel",
+      "priority": 26,
+      "help": "MoE all-to-all backend.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": "none",
+      "choices": [
+        "none",
+        "deepep",
+        "mooncake",
+        "nixl"
+      ],
+      "ui": "select"
+    },
+    "--mem-fraction-static": {
+      "flags": [
+        "--mem-fraction-static"
+      ],
+      "cli_flag": "--mem-fraction-static",
+      "type": "float",
+      "group": "schedule",
+      "priority": 30,
+      "help": "Static GPU memory fraction for KV cache + weights.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 0.88,
+      "ui": "number"
+    },
+    "--max-running-requests": {
+      "flags": [
+        "--max-running-requests"
+      ],
+      "cli_flag": "--max-running-requests",
+      "type": "int",
+      "group": "schedule",
+      "priority": 31,
+      "help": "Max concurrent running requests.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "number"
+    },
+    "--max-total-tokens": {
+      "flags": [
+        "--max-total-tokens"
+      ],
+      "cli_flag": "--max-total-tokens",
+      "type": "int",
+      "group": "schedule",
+      "priority": 32,
+      "help": "Override the KV cache token capacity.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "number"
+    },
+    "--chunked-prefill-size": {
+      "flags": [
+        "--chunked-prefill-size"
+      ],
+      "cli_flag": "--chunked-prefill-size",
+      "type": "int",
+      "group": "schedule",
+      "priority": 33,
+      "help": "Chunked prefill token budget; -1 disables.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 8192,
+      "ui": "number"
+    },
+    "--schedule-policy": {
+      "flags": [
+        "--schedule-policy"
+      ],
+      "cli_flag": "--schedule-policy",
+      "type": "str",
+      "group": "schedule",
+      "priority": 34,
+      "help": "Waiting-queue scheduling policy.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": "lpm",
+      "choices": [
+        "lpm",
+        "random",
+        "fcfs",
+        "dfs",
+        "weight",
+        "priority"
+      ],
+      "ui": "select"
+    },
+    "--schedule-conservativeness": {
+      "flags": [
+        "--schedule-conservativeness"
+      ],
+      "cli_flag": "--schedule-conservativeness",
+      "type": "float",
+      "group": "schedule",
+      "priority": 35,
+      "help": "Below 1 allows a larger running batch.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 1.0,
+      "ui": "number"
+    },
+    "--page-size": {
+      "flags": [
+        "--page-size"
+      ],
+      "cli_flag": "--page-size",
+      "type": "int",
+      "group": "schedule",
+      "priority": 36,
+      "help": "KV cache page size.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "number"
+    },
+    "--max-prefill-tokens": {
+      "flags": [
+        "--max-prefill-tokens"
+      ],
+      "cli_flag": "--max-prefill-tokens",
+      "type": "int",
+      "group": "schedule",
+      "priority": 37,
+      "help": "Hard cap on prefill tokens per batch.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 16384,
+      "ui": "number"
+    },
+    "--quantization": {
+      "flags": [
+        "--quantization"
+      ],
+      "cli_flag": "--quantization",
+      "type": "str",
+      "group": "quant",
+      "priority": 40,
+      "help": "Weight quantization method.",
+      "dangerous": false,
+      "requires_restart": true,
+      "choices": [
+        "awq",
+        "fp8",
+        "gptq",
+        "marlin",
+        "gptq_marlin",
+        "awq_marlin",
+        "bitsandbytes",
+        "gguf",
+        "modelopt",
+        "modelopt_fp4",
+        "w8a8_int8",
+        "w8a8_fp8",
+        "machine_error"
+      ],
+      "ui": "select"
+    },
+    "--kv-cache-dtype": {
+      "flags": [
+        "--kv-cache-dtype"
+      ],
+      "cli_flag": "--kv-cache-dtype",
+      "type": "str",
+      "group": "quant",
+      "priority": 41,
+      "help": "KV cache data type.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": "auto",
+      "choices": [
+        "auto",
+        "fp8_e5m2",
+        "fp8_e4m3"
+      ],
+      "ui": "select"
+    },
+    "--speculative-algorithm": {
+      "flags": [
+        "--speculative-algorithm"
+      ],
+      "cli_flag": "--speculative-algorithm",
+      "type": "str",
+      "group": "spec",
+      "priority": 50,
+      "help": "Speculative decoding algorithm.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": "EAGLE",
+      "choices": [
+        "EAGLE",
+        "EAGLE3",
+        "STANDALONE",
+        "NGRAM",
+        "NEXTN"
+      ],
+      "ui": "select"
+    },
+    "--speculative-num-steps": {
+      "flags": [
+        "--speculative-num-steps"
+      ],
+      "cli_flag": "--speculative-num-steps",
+      "type": "int",
+      "group": "spec",
+      "priority": 51,
+      "help": "Speculative decoding steps.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "number"
+    },
+    "--speculative-eagle-topk": {
+      "flags": [
+        "--speculative-eagle-topk"
+      ],
+      "cli_flag": "--speculative-eagle-topk",
+      "type": "int",
+      "group": "spec",
+      "priority": 52,
+      "help": "EAGLE draft tree top-k.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "number"
+    },
+    "--speculative-num-draft-tokens": {
+      "flags": [
+        "--speculative-num-draft-tokens"
+      ],
+      "cli_flag": "--speculative-num-draft-tokens",
+      "type": "int",
+      "group": "spec",
+      "priority": 53,
+      "help": "Draft tokens per step.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "number"
+    },
+    "--log-level": {
+      "flags": [
+        "--log-level"
+      ],
+      "cli_flag": "--log-level",
+      "type": "str",
+      "group": "observability",
+      "priority": 60,
+      "help": "Logging verbosity.",
+      "dangerous": false,
+      "requires_restart": false,
+      "default": "info",
+      "choices": [
+        "debug",
+        "info",
+        "warning",
+        "error",
+        "critical"
+      ],
+      "ui": "select"
+    },
+    "--log-requests": {
+      "flags": [
+        "--log-requests"
+      ],
+      "cli_flag": "--log-requests",
+      "type": "bool",
+      "group": "observability",
+      "priority": 61,
+      "help": "Log each request.",
+      "dangerous": false,
+      "requires_restart": false,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--log-requests-level": {
+      "flags": [
+        "--log-requests-level"
+      ],
+      "cli_flag": "--log-requests-level",
+      "type": "int",
+      "group": "observability",
+      "priority": 62,
+      "help": "Request logging detail level.",
+      "dangerous": false,
+      "requires_restart": false,
+      "default": 2,
+      "ui": "number"
+    },
+    "--enable-request-time-stats-logging": {
+      "flags": [
+        "--enable-request-time-stats-logging"
+      ],
+      "cli_flag": "--enable-request-time-stats-logging",
+      "type": "bool",
+      "group": "observability",
+      "priority": 63,
+      "help": "Per-request timing stats logging.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--enable-torch-compile": {
+      "flags": [
+        "--enable-torch-compile"
+      ],
+      "cli_flag": "--enable-torch-compile",
+      "type": "bool",
+      "group": "advanced",
+      "priority": 80,
+      "help": "Compile with torch.compile (slower startup).",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--disable-cuda-graph": {
+      "flags": [
+        "--disable-cuda-graph"
+      ],
+      "cli_flag": "--disable-cuda-graph",
+      "type": "bool",
+      "group": "advanced",
+      "priority": 81,
+      "help": "Disable CUDA graph capture.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--enable-prefix-cache": {
+      "flags": [
+        "--enable-prefix-cache"
+      ],
+      "cli_flag": "--enable-prefix-cache",
+      "type": "bool",
+      "group": "advanced",
+      "priority": 82,
+      "help": "Radix-tree prefix caching.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": true,
+      "ui": "toggle"
+    },
+    "--watchdog-timeout": {
+      "flags": [
+        "--watchdog-timeout"
+      ],
+      "cli_flag": "--watchdog-timeout",
+      "type": "int",
+      "group": "advanced",
+      "priority": 83,
+      "help": "Watchdog timeout seconds.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 300,
+      "ui": "number"
+    },
+    "--disable-overlap-schedule": {
+      "flags": [
+        "--disable-overlap-schedule"
+      ],
+      "cli_flag": "--disable-overlap-schedule",
+      "type": "bool",
+      "group": "advanced",
+      "priority": 84,
+      "help": "Disable the overlap scheduler.",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    }
+  }
+}

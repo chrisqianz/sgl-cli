@@ -1,0 +1,74 @@
+{
+  "advanced": {
+    "description": "低频、影响稳定性的开关",
+    "label": "高级（其它）",
+    "label_en": "Advanced",
+    "order": 12
+  },
+  "cache": {
+    "description": "前缀缓存、HiCache、KV 落盘与内存池",
+    "label": "KV 与缓存",
+    "label_en": "KV & Cache",
+    "order": 6
+  },
+  "chat": {
+    "description": "工具调用 / reasoning 解析器、停止词、约束解码",
+    "label": "解析与采样",
+    "label_en": "Parsing & Sampling",
+    "order": 3
+  },
+  "lora": {
+    "description": "多适配器、秩上限、加载与导出",
+    "label": "LoRA 适配器",
+    "label_en": "LoRA",
+    "order": 9
+  },
+  "model": {
+    "description": "权重来源、dtype、下载缓存",
+    "label": "模型",
+    "label_en": "Model",
+    "order": 1
+  },
+  "multimodal": {
+    "description": "图/视频/音频输入与编码器",
+    "label": "多模态",
+    "label_en": "Multimodal",
+    "order": 10
+  },
+  "observability": {
+    "description": "指标、请求日志、耗时统计",
+    "label": "可观测性",
+    "label_en": "Observability",
+    "order": 11
+  },
+  "parallel": {
+    "description": "TP / DP / EP / PP 与 MoE 后端",
+    "label": "并行与内核",
+    "label_en": "Parallelism & Kernels",
+    "order": 4
+  },
+  "quant": {
+    "description": "权重量化与 KV dtype",
+    "label": "量化",
+    "label_en": "Quantization",
+    "order": 8
+  },
+  "schedule": {
+    "description": "KV 容量、并发上限、批大小与策略",
+    "label": "调度与显存",
+    "label_en": "Scheduling",
+    "order": 5
+  },
+  "serving": {
+    "description": "监听地址端口与多机分布",
+    "label": "服务",
+    "label_en": "Serving",
+    "order": 2
+  },
+  "spec": {
+    "description": "EAGLE / NEXTN / NGRAM",
+    "label": "投机解码",
+    "label_en": "Speculative",
+    "order": 7
+  }
+}

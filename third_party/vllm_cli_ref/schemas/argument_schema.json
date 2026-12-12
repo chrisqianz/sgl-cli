@@ -1,0 +1,4338 @@
+{
+  "version": "2.12.1",
+  "description": "vLLM CLI argument schema (synced against vLLM v0.35.0 source)",
+  "arguments": {
+    "model": {
+      "type": "string",
+      "category": "essential",
+      "description": "Model name or path to serve",
+      "cli_flag": null,
+      "required": true,
+      "importance": "critical"
+    },
+    "dtype": {
+      "type": "choice",
+      "category": "essential",
+      "description": "Data type for model weights",
+      "default": "auto",
+      "cli_flag": "--dtype",
+      "choices": [
+        "auto",
+        "float16",
+        "bfloat16",
+        "float32",
+        "float8"
+      ],
+      "importance": "high",
+      "hint": "Use bfloat16 for better numerical stability, float16 for memory savings"
+    },
+    "port": {
+      "type": "integer",
+      "category": "api",
+      "description": "Port to serve the API on",
+      "default": 8000,
+      "cli_flag": "--port",
+      "validation": {
+        "min": 1000,
+        "max": 65535
+      },
+      "importance": "high"
+    },
+    "host": {
+      "type": "string",
+      "category": "api",
+      "description": "Host address to bind the server",
+      "default": "0.0.0.0",
+      "cli_flag": "--host",
+      "importance": "medium"
+    },
+    "quantization": {
+      "type": "choice",
+      "category": "essential",
+      "description": "Quantization method for model compression",
+      "default": null,
+      "cli_flag": "--quantization",
+      "choices": [
+        null,
+        "awq",
+        "auto_awq",
+        "fp8",
+        "fbgemm_fp8",
+        "fp_quant",
+        "modelopt",
+        "modelopt_fp4",
+        "modelopt_mxfp8",
+        "modelopt_mixed",
+        "auto_gptq",
+        "gptq",
+        "gptq_marlin",
+        "awq_marlin",
+        "humming",
+        "compressed-tensors",
+        "experts_int8",
+        "quark",
+        "moe_wna16",
+        "torchao",
+        "inc",
+        "mxfp4",
+        "gpt_oss_mxfp4",
+        "deepseek_v4_fp8",
+        "online",
+        "fp8_per_tensor",
+        "fp8_per_block",
+        "fp8_per_channel",
+        "int8_per_channel_weight_only",
+        "nvfp4_per_token",
+        "mxfp8"
+      ],
+      "importance": "high",
+      "hint": "v0.28.0: bitsandbytes moved to out-of-tree plugin. New: online shorthands (fp8_per_tensor, fp8_per_block, mxfp8, nvfp4_per_token), quark, torchao, inc, mxfp4"
+    },
+    "max_model_len": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Maximum sequence length (context window)",
+      "default": null,
+      "cli_flag": "--max-model-len",
+      "validation": {
+        "min": 1
+      },
+      "importance": "high",
+      "hint": "Set None/empty to let vLLM auto-detect, or specify value (supports 1M, 100K format)"
+    },
+    "gpu_memory_utilization": {
+      "type": "float",
+      "category": "performance",
+      "description": "Fraction of GPU memory for the model executor (0-1), per-instance. Leave unset with the extensible KV cache (default on CUDA/ROCm): vLLM auto-resolves 1.0, sized from memory actually free after CUDA graph capture (0.92 fallback without extensible cache). Set a lower value only to reserve room for co-tenant processes, unified memory, weight transfer buffers, or KV connectors with their own device buffers.",
+      "default": null,
+      "cli_flag": "--gpu-memory-utilization",
+      "validation": {
+        "min": 0.01,
+        "max": 1.0
+      },
+      "importance": "high",
+      "hint": "vLLM 0.34 extensible KV cache (default on) sizes from measured memory; unset is recommended. Alias: --device-memory-utilization."
+    },
+    "max_num_seqs": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Maximum number of sequences to process concurrently",
+      "default": null,
+      "cli_flag": "--max-num-seqs",
+      "validation": {
+        "min": 1,
+        "max": 10000
+      },
+      "importance": "high",
+      "hint": "Higher values increase throughput but use more memory",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "max_num_batched_tokens": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Maximum number of tokens in a single batch",
+      "default": null,
+      "cli_flag": "--max-num-batched-tokens",
+      "validation": {
+        "min": 1,
+        "max": 100000
+      },
+      "importance": "medium",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "swap_space": {
+      "type": "integer",
+      "category": "performance",
+      "description": "CPU swap space in GiB for handling overflow",
+      "default": null,
+      "cli_flag": "--swap-space",
+      "validation": {
+        "min": 0,
+        "max": 1000
+      },
+      "importance": "medium",
+      "hint": "Allows handling more requests at the cost of speed",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "cpu_offload_gb": {
+      "type": "float",
+      "category": "performance",
+      "description": "Offload model weights to CPU (in GB)",
+      "default": null,
+      "cli_flag": "--cpu-offload-gb",
+      "validation": {
+        "min": 0,
+        "max": 1000
+      },
+      "importance": "medium",
+      "hint": "Reduces GPU memory usage but slows inference"
+    },
+    "tensor_parallel_size": {
+      "type": "integer",
+      "category": "essential",
+      "description": "Number of GPUs for tensor parallelism",
+      "default": 1,
+      "cli_flag": "--tensor-parallel-size",
+      "validation": {
+        "min": 1,
+        "max": 8
+      },
+      "importance": "high",
+      "hint": "Split model across multiple GPUs for large models",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "pipeline_parallel_size": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Number of pipeline parallel stages",
+      "default": 1,
+      "cli_flag": "--pipeline-parallel-size",
+      "validation": {
+        "min": 1,
+        "max": 8
+      },
+      "importance": "medium",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "data_parallel_size": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Number of data parallel replicas",
+      "default": null,
+      "cli_flag": "--data-parallel-size",
+      "validation": {
+        "min": 1,
+        "max": 64
+      },
+      "importance": "medium",
+      "hint": "For multi-node deployments",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "data_parallel_size_local": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Number of data parallel replicas per node",
+      "default": null,
+      "cli_flag": "--data-parallel-size-local",
+      "validation": {
+        "min": 1,
+        "max": 64
+      },
+      "importance": "low",
+      "hint": "For multi-node DP+EP deployments",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "data_parallel_address": {
+      "type": "string",
+      "category": "parallelism",
+      "description": "Master node address for data parallelism",
+      "default": null,
+      "cli_flag": "--data-parallel-address",
+      "importance": "low",
+      "hint": "Required for multi-node data parallelism",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "data_parallel_rpc_port": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "RPC port for data parallelism communication",
+      "default": null,
+      "cli_flag": "--data-parallel-rpc-port",
+      "validation": {
+        "min": 1000,
+        "max": 65535
+      },
+      "importance": "low",
+      "hint": "For multi-node data parallelism",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "data_parallel_start_rank": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Starting rank for data parallel workers",
+      "default": null,
+      "cli_flag": "--data-parallel-start-rank",
+      "validation": {
+        "min": 0,
+        "max": 1000
+      },
+      "importance": "low",
+      "hint": "For multi-node deployments (non-master nodes)",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "headless": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Run as headless worker node (no API server)",
+      "default": false,
+      "cli_flag": "--headless",
+      "importance": "low",
+      "hint": "For multi-node deployments (worker nodes)",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_expert_parallel": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable expert parallelism for MoE models",
+      "default": false,
+      "cli_flag": "--enable-expert-parallel",
+      "importance": "low",
+      "hint": "Only for Mixture of Experts models",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "language_model_only": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Only load language model, skip vision encoder (for text-only workloads)",
+      "default": false,
+      "cli_flag": "--language-model-only",
+      "importance": "medium",
+      "hint": "Frees up memory for KV cache, use for text-only serving",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "mm_encoder_tp_mode": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Multimodal encoder tensor parallelism mode",
+      "default": null,
+      "cli_flag": "--mm-encoder-tp-mode",
+      "choices": [
+        "data",
+        "tensor",
+        null
+      ],
+      "importance": "low",
+      "hint": "data for data-parallel vision encoding",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "mm_processor_cache_type": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Multimodal processor cache type",
+      "default": null,
+      "cli_flag": "--mm-processor-cache-type",
+      "choices": [
+        "shm",
+        "disk",
+        null
+      ],
+      "importance": "low",
+      "hint": "shm for shared memory caching",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "mm_processor_kwargs": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Multimodal processor kwargs (JSON string)",
+      "default": null,
+      "cli_flag": "--mm-processor-kwargs",
+      "importance": "low",
+      "hint": "Example: '{\"video_kwargs\": {\"size\": {\"longest_edge\": 234881024}}}'",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "hf_overrides": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Override HuggingFace config parameters (JSON string)",
+      "default": null,
+      "cli_flag": "--hf-overrides",
+      "importance": "low",
+      "hint": "Example: '{\"text_config\": {\"rope_parameters\": {...}}}'"
+    },
+    "enable_chunked_prefill": {
+      "type": "boolean",
+      "category": "optimization",
+      "description": "Enable chunked prefill to reduce memory peaks",
+      "default": false,
+      "cli_flag": "--enable-chunked-prefill",
+      "importance": "high",
+      "hint": "Recommended for long contexts",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_prefix_caching": {
+      "type": "boolean",
+      "category": "optimization",
+      "description": "Cache common prompt prefixes",
+      "default": false,
+      "cli_flag": "--enable-prefix-caching",
+      "importance": "high",
+      "hint": "Speeds up requests with shared prefixes",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "kv_cache_dtype": {
+      "type": "choice",
+      "category": "optimization",
+      "description": "Data type for KV cache storage. TurboQuant options enable 2-bit compression with 4x capacity.",
+      "default": "auto",
+      "cli_flag": "--kv-cache-dtype",
+      "choices": [
+        "auto",
+        "float16",
+        "bfloat16",
+        "fp8",
+        "fp8_e4m3",
+        "fp8_e5m2",
+        "fp8_inc",
+        "fp8_ds_mla",
+        "nvfp4_ds_mla",
+        "octave_k3v4",
+        "octave_k3v3",
+        "octave_k3v3_compact",
+        "ultraquant_4bit",
+        "int4_per_token_head",
+        "int8_per_token_head",
+        "fp8_per_token_head",
+        "nvfp4",
+        "nvfp4_4over6",
+        "mxfp4_mla"
+      ],
+      "importance": "medium",
+      "hint": "ROCM_OCTAVE 3-4 bit KV added in vLLM 0.33.0; turboquant_* removed (vLLM #59774)"
+    },
+    "num_lookahead_slots": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Lookahead slots for speculative decoding",
+      "default": null,
+      "cli_flag": "--num-lookahead-slots",
+      "validation": {
+        "min": 0,
+        "max": 100
+      },
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "block_size": {
+      "type": "choice",
+      "category": "optimization",
+      "description": "Token block size for paged attention",
+      "default": null,
+      "cli_flag": "--block-size",
+      "choices": [
+        8,
+        16,
+        32,
+        64,
+        128
+      ],
+      "importance": "low"
+    },
+    "enable_lora": {
+      "type": "boolean",
+      "category": "optimization",
+      "description": "Enable LoRA adapter support",
+      "default": false,
+      "cli_flag": "--enable-lora",
+      "importance": "medium",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "max_loras": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Maximum number of LoRA adapters",
+      "default": null,
+      "cli_flag": "--max-loras",
+      "validation": {
+        "min": 1,
+        "max": 100
+      },
+      "importance": "low",
+      "depends_on": "enable_lora"
+    },
+    "lora_modules": {
+      "type": "string",
+      "category": "optimization",
+      "description": "LoRA modules to load (JSON format or name=path pairs)",
+      "default": null,
+      "cli_flag": "--lora-modules",
+      "importance": "high",
+      "depends_on": "enable_lora"
+    },
+    "max_lora_rank": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Maximum rank for LoRA adapters",
+      "default": null,
+      "cli_flag": "--max-lora-rank",
+      "validation": {
+        "min": 1,
+        "max": 256
+      },
+      "importance": "low",
+      "depends_on": "enable_lora"
+    },
+    "max_cpu_loras": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Maximum number of LoRA adapters that can be loaded on CPU",
+      "default": null,
+      "cli_flag": "--max-cpu-loras",
+      "validation": {
+        "min": 0,
+        "max": 100
+      },
+      "importance": "low",
+      "depends_on": "enable_lora"
+    },
+    "api_key": {
+      "type": "string",
+      "category": "api",
+      "description": "API key for authentication",
+      "default": null,
+      "cli_flag": "--api-key",
+      "importance": "high",
+      "sensitive": true
+    },
+    "served_model_name": {
+      "type": "string",
+      "category": "api",
+      "description": "Model name to report in API responses",
+      "default": null,
+      "cli_flag": "--served-model-name",
+      "importance": "medium",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "chat_template": {
+      "type": "string",
+      "category": "api",
+      "description": "Path to custom chat template file (.jinja)",
+      "default": null,
+      "cli_flag": "--chat-template",
+      "importance": "medium",
+      "hint": "Required for some models (e.g., Qwen3, Llama3.1) to enable proper tool calling. Example: examples/tool_chat_template_llama3.1_json.jinja"
+    },
+    "chat_template_content_format": {
+      "type": "choice",
+      "category": "api",
+      "description": "Format of content in chat templates",
+      "default": "auto",
+      "cli_flag": "--chat-template-content-format",
+      "choices": [
+        "auto",
+        "openai",
+        "string"
+      ],
+      "importance": "low",
+      "hint": "Use 'openai' for models with tool/function calling support"
+    },
+    "response_role": {
+      "type": "string",
+      "category": "api",
+      "description": "Role name for model responses",
+      "default": "assistant",
+      "cli_flag": "--response-role",
+      "importance": "low"
+    },
+    "ssl_keyfile": {
+      "type": "string",
+      "category": "api",
+      "description": "Path to SSL key file",
+      "default": null,
+      "cli_flag": "--ssl-keyfile",
+      "importance": "low"
+    },
+    "ssl_certfile": {
+      "type": "string",
+      "category": "api",
+      "description": "Path to SSL certificate file",
+      "default": null,
+      "cli_flag": "--ssl-certfile",
+      "importance": "low"
+    },
+    "seed": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "Random seed for reproducibility",
+      "default": null,
+      "cli_flag": "--seed",
+      "validation": {
+        "min": 0,
+        "max": 2147483647
+      },
+      "importance": "low"
+    },
+    "tokenizer": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Custom tokenizer name or path",
+      "default": null,
+      "cli_flag": "--tokenizer",
+      "importance": "low"
+    },
+    "tokenizer_mode": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Tokenizer mode",
+      "default": "auto",
+      "cli_flag": "--tokenizer-mode",
+      "choices": [
+        "auto",
+        "hf",
+        "hy_v4",
+        "alpamayo2_super",
+        "mistral",
+        "deepseek_v32",
+        "deepseek_v4",
+        "inkling",
+        "kimi_k3",
+        "cohere"
+      ],
+      "importance": "low",
+      "hint": "Source list synced in v0.33.0 cycle: legacy 'custom'/'slow' removed (vLLM #58545); 'alpamayo2_super' added (vLLM #62957)"
+    },
+    "trust_remote_code": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Trust and execute remote code from model repo",
+      "default": false,
+      "cli_flag": "--trust-remote-code",
+      "importance": "high",
+      "hint": "Required for some models but has security implications",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "rope_scaling": {
+      "type": "string",
+      "category": "advanced",
+      "description": "RoPE scaling configuration (JSON)",
+      "default": null,
+      "cli_flag": "--rope-scaling",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "rope_theta": {
+      "type": "float",
+      "category": "advanced",
+      "description": "RoPE theta value",
+      "default": null,
+      "cli_flag": "--rope-theta",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "max_logprobs": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "Maximum logprobs to return",
+      "default": null,
+      "cli_flag": "--max-logprobs",
+      "validation": {
+        "min": 0,
+        "max": 100
+      },
+      "importance": "low"
+    },
+    "disable_sliding_window": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Disable sliding window attention",
+      "default": false,
+      "cli_flag": "--disable-sliding-window",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "revision": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Model revision (branch/tag/commit)",
+      "default": null,
+      "cli_flag": "--revision",
+      "importance": "low"
+    },
+    "enforce_eager": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Force eager execution (disable CUDA graphs)",
+      "default": false,
+      "cli_flag": "--enforce-eager",
+      "importance": "low",
+      "hint": "May help with debugging or compatibility"
+    },
+    "disable_log_stats": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Disable periodic stats logging",
+      "default": false,
+      "cli_flag": "--disable-log-stats",
+      "importance": "medium",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_log_requests": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Log all API requests",
+      "default": false,
+      "cli_flag": "--enable-log-requests",
+      "importance": "medium",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "max_log_len": {
+      "type": "integer",
+      "category": "monitoring",
+      "description": "Maximum length of logged prompts",
+      "default": null,
+      "cli_flag": "--max-log-len",
+      "validation": {
+        "min": 0,
+        "max": 100000
+      },
+      "importance": "low"
+    },
+    "otlp_traces_endpoint": {
+      "type": "string",
+      "category": "monitoring",
+      "description": "OpenTelemetry traces endpoint",
+      "default": null,
+      "cli_flag": "--otlp-traces-endpoint",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_prompt_tokens_details": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Include token details in API responses",
+      "default": false,
+      "cli_flag": "--enable-prompt-tokens-details",
+      "importance": "low"
+    },
+    "guided_decoding_backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Backend for guided/constrained generation",
+      "default": "auto",
+      "cli_flag": "--guided-decoding-backend",
+      "choices": [
+        "auto",
+        "guidance",
+        "outlines",
+        "xgrammar"
+      ],
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "speculative_model": {
+      "type": "string",
+      "category": "optimization",
+      "description": "Draft model for speculative decoding",
+      "default": null,
+      "cli_flag": "--speculative-model",
+      "importance": "low",
+      "hint": "Can speed up generation with a smaller draft model",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "num_speculative_tokens": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Tokens to generate speculatively",
+      "default": null,
+      "cli_flag": "--num-speculative-tokens",
+      "validation": {
+        "min": 1,
+        "max": 100
+      },
+      "importance": "low",
+      "depends_on": "speculative_model",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "reasoning_parser": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Parser for reasoning models",
+      "default": null,
+      "cli_flag": "--reasoning-parser",
+      "choices": [
+        "cohere_command3",
+        "cohere_command4",
+        "deepseek_r1",
+        "deepseek_v3",
+        "deepseek_v4",
+        "deepseek_v41",
+        "ernie45",
+        "gemma4",
+        "glm45",
+        "glm47",
+        "granite",
+        "granite_thinking_parser",
+        "hf",
+        "holo2",
+        "hunyuan_a13b",
+        "hy_v3",
+        "hy_v4",
+        "inkling",
+        "k2_horizon",
+        "kimi_k2",
+        "kimi_k3",
+        "ling3",
+        "mimo",
+        "minicpmv",
+        "minimax_m2",
+        "minimax_m2_append_think",
+        "minimax_m3",
+        "mistral",
+        "muse_glimmer",
+        "nemotron_v3",
+        "olmo3",
+        "openai_gptoss",
+        "plamo3",
+        "poolside_v1",
+        "qwen3",
+        "seed_oss",
+        "step3",
+        "step3p5",
+        "beam",
+        "muse",
+        "step5",
+        "ripple",
+        "zaya",
+        "musespark",
+        null
+      ],
+      "importance": "high",
+      "hint": "v0.31.0: 35 parsers. New: deepseek_v41, k2_horizon (0.30 backlog), granite_thinking_parser",
+      "deprecated": false,
+      "deprecation_note": null,
+      "removed_from_cli_in": null
+    },
+    "reasoning_parser_plugin": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Path to custom reasoning parser plugin file (e.g., nano_v3_reasoning_parser.py)",
+      "default": null,
+      "cli_flag": "--reasoning-parser-plugin",
+      "importance": "low",
+      "hint": "Use with --reasoning-parser to specify custom parser",
+      "deprecated": true,
+      "deprecation_note": "Streaming Parser Engine (v0.24.0+) uses built-in parsers. Plugin files are no longer needed.",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "distributed_executor_backend": {
+      "type": "choice",
+      "category": "parallelism",
+      "description": "Backend for distributed execution",
+      "default": null,
+      "cli_flag": "--distributed-executor-backend",
+      "choices": [
+        "external_launcher",
+        "mp",
+        "ray",
+        "uni",
+        null
+      ],
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "disable_custom_all_reduce": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Disable custom all-reduce kernel",
+      "default": false,
+      "cli_flag": "--disable-custom-all-reduce",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "max_parallel_loading_workers": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Load model in parallel batches to avoid RAM OOM",
+      "default": null,
+      "cli_flag": "--max-parallel-loading-workers",
+      "validation": {
+        "min": 1,
+        "max": 64
+      },
+      "importance": "medium",
+      "hint": "Useful for large models with tensor parallelism",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "cpu_offload_space": {
+      "type": "float",
+      "category": "performance",
+      "description": "CPU offload space in GiB (newer than cpu-offload-gb)",
+      "default": null,
+      "cli_flag": "--cpu-offload-space",
+      "validation": {
+        "min": 0,
+        "max": 1000
+      },
+      "importance": "medium",
+      "hint": "Virtual GPU memory extension using CPU RAM",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_sleep_mode": {
+      "type": "boolean",
+      "category": "optimization",
+      "description": "Enable sleep mode for CUDA power saving",
+      "default": false,
+      "cli_flag": "--enable-sleep-mode",
+      "importance": "low",
+      "hint": "Only supported for CUDA platform",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "disable_async_output_proc": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Disable async output processing",
+      "default": false,
+      "cli_flag": "--disable-async-output-proc",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "calculate_kv_scales": {
+      "type": "boolean",
+      "category": "optimization",
+      "description": "Calculate k_scale and v_scale for FP8 KV cache",
+      "default": false,
+      "cli_flag": "--calculate-kv-scales",
+      "importance": "low",
+      "depends_on": "kv_cache_dtype",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "long_prefill_token_threshold": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Token threshold for long prefill requests",
+      "default": null,
+      "cli_flag": "--long-prefill-token-threshold",
+      "validation": {
+        "min": 1,
+        "max": 100000
+      },
+      "importance": "low",
+      "hint": "For chunked prefill optimization",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "max_num_partial_prefills": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Max concurrent partial prefills for chunked prefill",
+      "default": null,
+      "cli_flag": "--max-num-partial-prefills",
+      "validation": {
+        "min": 1,
+        "max": 100
+      },
+      "importance": "low",
+      "depends_on": "enable_chunked_prefill",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "generation_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Path to generation config or 'auto'/'vllm'",
+      "default": "auto",
+      "cli_flag": "--generation-config",
+      "importance": "medium",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "generation_config_override": {
+      "type": "string",
+      "category": "advanced",
+      "description": "JSON string to override generation config",
+      "default": null,
+      "cli_flag": "--generation-config-override",
+      "importance": "low",
+      "hint": "Example: {\"temperature\": 0.5}",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "allowed_origins": {
+      "type": "string",
+      "category": "api",
+      "description": "CORS allowed origins (comma-separated)",
+      "default": "*",
+      "cli_flag": "--allowed-origins",
+      "importance": "medium"
+    },
+    "allowed_headers": {
+      "type": "string",
+      "category": "api",
+      "description": "CORS allowed headers (comma-separated)",
+      "default": "*",
+      "cli_flag": "--allowed-headers",
+      "importance": "low"
+    },
+    "allowed_methods": {
+      "type": "string",
+      "category": "api",
+      "description": "CORS allowed methods (comma-separated)",
+      "default": "*",
+      "cli_flag": "--allowed-methods",
+      "importance": "low"
+    },
+    "disable_frontend_multiprocessing": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Run frontend in same process as engine (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--disable-frontend-multiprocessing",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "tool_call_parser": {
+      "type": "choice",
+      "category": "api",
+      "description": "Tool call parser for function calling support",
+      "default": null,
+      "cli_flag": "--tool-call-parser",
+      "choices": [
+        "apertus",
+        "cohere_command3",
+        "cohere_command4",
+        "deepseek_v3",
+        "deepseek_v31",
+        "deepseek_v32",
+        "deepseek_v4",
+        "deepseek_v41",
+        "dots",
+        "ernie45",
+        "functiongemma",
+        "gemma4",
+        "gigachat3",
+        "glm45",
+        "glm47",
+        "granite",
+        "granite-20b-fc",
+        "granite4",
+        "hermes",
+        "hf",
+        "hunyuan_a13b",
+        "hy_v3",
+        "hy_v4",
+        "inkling",
+        "internlm",
+        "k2_horizon",
+        "kimi_k2",
+        "kimi_k3",
+        "lfm2",
+        "ling3",
+        "llama3_json",
+        "llama4_json",
+        "llama4_pythonic",
+        "longcat",
+        "mimo",
+        "minicpm5",
+        "minimax_m2",
+        "minimax_m3",
+        "mistral",
+        "muse_glimmer",
+        "olmo3",
+        "openai",
+        "phi4_mini_json",
+        "plamo3",
+        "poolside_v1",
+        "pythonic",
+        "qwen3_coder",
+        "qwen3_json",
+        "qwen3_xml",
+        "seed_oss",
+        "step3",
+        "step3p5",
+        "xlam",
+        "beam",
+        "muse",
+        "step5",
+        "granite_toolcall_parser",
+        "musespark",
+        "ripple",
+        "zaya",
+        "zaya_xml",
+        null
+      ],
+      "importance": "high",
+      "hint": "v0.31.0: 51 parsers. New: deepseek_v41, k2_horizon (0.30 backlog)"
+    },
+    "tool_parser_plugin": {
+      "type": "string",
+      "category": "api",
+      "description": "Path to custom tool parser plugin file",
+      "default": null,
+      "cli_flag": "--tool-parser-plugin",
+      "importance": "low",
+      "hint": "Use with --tool-call-parser to specify custom parser",
+      "deprecated": true,
+      "deprecation_note": "Streaming Parser Engine (v0.24.0+) uses built-in parsers. Plugin files are no longer needed."
+    },
+    "enable_auto_tool_choice": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Enable automatic tool choice",
+      "default": false,
+      "cli_flag": "--enable-auto-tool-choice",
+      "importance": "low",
+      "depends_on": "tool_call_parser"
+    },
+    "log_config_file": {
+      "type": "string",
+      "category": "monitoring",
+      "description": "Path to pylogging config JSON file (deprecated since vLLM 0.31.0)",
+      "default": null,
+      "cli_flag": "--log-config-file",
+      "importance": "medium",
+      "deprecated": true,
+      "deprecation_note": "Deprecated in vLLM 0.31.0 (warned through 0.34); removed from CLI in vLLM v0.35.0. Use --logging-config pylogging_config_file",
+      "removed_from_cli_in": "v0.35.0"
+    },
+    "async_scheduling": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "EXPERIMENTAL: Perform async scheduling to reduce CPU overhead",
+      "default": false,
+      "cli_flag": "--async-scheduling",
+      "importance": "medium",
+      "hint": "May help reduce CPU overheads but not supported with all features",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "compilation_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Compilation configuration (JSON format)",
+      "default": null,
+      "cli_flag": "--compilation-config",
+      "importance": "low",
+      "hint": "Example: {\"full_cuda_graph\": true} for AMD GPUs"
+    },
+    "speculative_config": {
+      "type": "string",
+      "category": "optimization",
+      "description": "Speculative decoding configuration (JSON format). Primary method for v0.22+.",
+      "default": null,
+      "cli_flag": "--speculative-config",
+      "importance": "medium",
+      "hint": "Example: {\"method\": \"mtp\", \"num_speculative_tokens\": 3} or {\"method\": \"dspark\", \"num_speculative_tokens\": 7, \"draft_sample_method\": \"probabilistic\"}. Mutually exclusive with --spec-method/--spec-model/--spec-tokens for the same keys.",
+      "deprecated": false,
+      "deprecation_note": null,
+      "removed_from_cli_in": null
+    },
+    "attention_backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Attention backend to use (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--attention-backend",
+      "choices": [
+        "auto",
+        "flash_attn",
+        "flash_attn_diffkv",
+        "triton_attn",
+        "rocm_attn",
+        "rocm_aiter_mla",
+        "rocm_aiter_triton_mla",
+        "rocm_aiter_fa",
+        null
+      ],
+      "importance": "medium",
+      "hint": "Auto-selects the best backend. FlashAttention 4 is default for MLA prefill on Hopper+",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "tq_max_kv_splits_for_cuda_graph": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "TurboQuant max KV splits for CUDA graph decode (vLLM 0.20+)",
+      "default": 32,
+      "cli_flag": "--tq-max-kv-splits-for-cuda-graph",
+      "validation": {
+        "min": 1,
+        "max": 256
+      },
+      "importance": "low",
+      "hint": "Fixes split count for constant grid dimensions across captures. Used with TurboQuant KV cache.",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "kv_cache_memory_bytes": {
+      "type": "integer",
+      "category": "performance",
+      "description": "KV cache memory size per GPU in bytes (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--kv-cache-memory-bytes",
+      "validation": {
+        "min": 1
+      },
+      "importance": "medium",
+      "hint": "Fine-grain control of KV cache memory. Overrides gpu_memory_utilization when set.",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "kv_offloading_size": {
+      "type": "float",
+      "category": "performance",
+      "description": "KV cache offloading buffer size in GiB",
+      "default": null,
+      "cli_flag": "--kv-offloading-size",
+      "validation": {
+        "min": 0
+      },
+      "importance": "medium",
+      "hint": "Enables KV cache offloading to CPU. Total buffer summed across all TP ranks when TP > 1."
+    },
+    "kv_offloading_backend": {
+      "type": "choice",
+      "category": "performance",
+      "description": "Backend for KV cache offloading",
+      "default": "native",
+      "cli_flag": "--kv-offloading-backend",
+      "choices": [
+        "native",
+        "lmcache"
+      ],
+      "importance": "low",
+      "hint": "Only active when --kv-offloading-size is set. native = vLLM built-in CPU offload, lmcache = LMCache."
+    },
+    "kv_cache_dtype_skip_layers": {
+      "type": "string",
+      "category": "optimization",
+      "description": "Layer patterns to skip KV cache quantization (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--kv-cache-dtype-skip-layers",
+      "importance": "low",
+      "hint": "Accepts layer indices (e.g., '0,2,4') or attention type names (e.g., 'sliding_window'). Auto-skips first/last 2 layers for TurboQuant.",
+      "deprecated": true,
+      "deprecation_note": "Removed from CLI in vLLM 0.22.0. Parameter still available as EngineArgs field and can be set via environment variables or configuration files.",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "prefix_caching_hash_algo": {
+      "type": "choice",
+      "category": "optimization",
+      "description": "Hash algorithm for prefix caching (vLLM 0.20+)",
+      "default": "sha256",
+      "cli_flag": "--prefix-caching-hash-algo",
+      "choices": [
+        "sha256",
+        "sha256_cbor",
+        "xxhash",
+        "xxhash_cbor"
+      ],
+      "importance": "low",
+      "hint": "sha256 is most secure. xxhash variants are faster but non-cryptographic. Requires xxhash package for xxhash options.",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_ep_weight_filter": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable expert weight filter for expert parallelism (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-ep-weight-filter",
+      "importance": "low",
+      "hint": "Optimizes expert parallelism weight transfers",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "all2all_backend": {
+      "type": "choice",
+      "category": "parallelism",
+      "description": "All-to-all communication backend (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--all2all-backend",
+      "choices": [
+        "naive",
+        "pplx",
+        "deepep_high_throughput",
+        "deepep_low_latency",
+        "deepep_v2",
+        "mori_high_throughput",
+        "mori_low_latency",
+        "moonep",
+        "mori",
+        "nixl_ep",
+        "allgather_reducescatter",
+        "flashinfer_all2allv",
+        "flashinfer_nvlink_two_sided",
+        "flashinfer_nvlink_one_sided",
+        "mooncake_ep",
+        "alltoall_batched",
+        "auto"
+      ],
+      "importance": "low",
+      "hint": "MoE all2all communication backend; mori = MoRI EPv2 (vLLM 0.34.0+)"
+    },
+    "enable_dbo": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable dynamic batch optimization (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-dbo",
+      "importance": "low"
+    },
+    "enable_elastic_ep": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable elastic expert parallelism (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-elastic-ep",
+      "importance": "low",
+      "hint": "Allows dynamic adjustment of expert parallelism",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "expert_placement_strategy": {
+      "type": "choice",
+      "category": "parallelism",
+      "description": "Strategy for placing experts across devices (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--expert-placement-strategy",
+      "choices": [
+        "auto",
+        "balanced",
+        "compact",
+        null
+      ],
+      "importance": "low",
+      "hint": "Controls how MoE experts are distributed across GPUs",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_eplb": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable expert parallel load balancing (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-eplb",
+      "importance": "low",
+      "hint": "For MoE models with expert parallelism"
+    },
+    "eplb_config": {
+      "type": "string",
+      "category": "parallelism",
+      "description": "EPLB configuration (JSON format, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--eplb-config",
+      "importance": "low",
+      "hint": "JSON config for expert parallel load balancing"
+    },
+    "decode_context_parallel_size": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Decode context parallel size (vLLM 0.20+)",
+      "default": 1,
+      "cli_flag": "--decode-context-parallel-size",
+      "validation": {
+        "min": 1
+      },
+      "importance": "medium",
+      "hint": "Split decode across multiple GPUs for better throughput",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "prefill_context_parallel_size": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Prefill context parallel size (vLLM 0.20+)",
+      "default": 1,
+      "cli_flag": "--prefill-context-parallel-size",
+      "validation": {
+        "min": 1
+      },
+      "importance": "medium",
+      "hint": "Split prefill across multiple GPUs",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "dcp_comm_backend": {
+      "type": "choice",
+      "category": "parallelism",
+      "description": "DCP communication backend (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--dcp-comm-backend",
+      "choices": [
+        "auto",
+        "nccl",
+        null
+      ],
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "numa_bind": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable NUMA binding for GPU workers (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--numa-bind",
+      "importance": "low",
+      "hint": "Improves performance on NUMA-aware systems"
+    },
+    "optimization_level": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Overall optimization level (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--optimization-level",
+      "choices": [
+        "O0",
+        "O1",
+        "O2",
+        "O3",
+        null
+      ],
+      "importance": "medium",
+      "hint": "Higher levels enable more aggressive optimizations",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "performance_mode": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Performance mode (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--performance-mode",
+      "choices": [
+        "latency",
+        "throughput",
+        null
+      ],
+      "importance": "medium",
+      "hint": "latency optimizes for low latency, throughput for high throughput"
+    },
+    "enable_return_routed_experts": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Return routed expert information (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-return-routed-experts",
+      "importance": "low",
+      "hint": "Useful for debugging MoE routing decisions",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "model_impl": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Model implementation backend (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--model-impl",
+      "choices": [
+        "transformers",
+        "vllm",
+        null
+      ],
+      "importance": "low",
+      "hint": "Use 'vllm' for native vLLM implementation, 'transformers' for HF transformers"
+    },
+    "logprobs_mode": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Logprobs computation mode (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--logprobs-mode",
+      "choices": [
+        "normal",
+        "fast",
+        null
+      ],
+      "importance": "low",
+      "hint": "'fast' mode may be less accurate but faster"
+    },
+    "disable_cascade_attn": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Disable cascade attention (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--disable-cascade-attn",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Cascade attention removed in vLLM v0.32.0 (#61126); flag warned through 0.34 and is gone in vLLM v0.35.0",
+      "removed_from_cli_in": "v0.35.0"
+    },
+    "skip_tokenizer_init": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Skip tokenizer initialization (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--skip-tokenizer-init",
+      "importance": "low",
+      "hint": "Useful for embedding-only models that don't need tokenization",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_prompt_embeds": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Enable prompt embeddings input (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-prompt-embeds",
+      "importance": "low",
+      "hint": "Allows passing pre-computed embeddings instead of text prompts",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "override_attention_dtype": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Override attention data type (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--override-attention-dtype",
+      "importance": "low",
+      "hint": "Force a specific dtype for attention computation",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "cudagraph_capture_sizes": {
+      "type": "string",
+      "category": "advanced",
+      "description": "CUDA graph capture sizes (comma-separated, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--cudagraph-capture-sizes",
+      "importance": "low",
+      "hint": "Example: '1,2,4,8,16' for specific batch sizes",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "max_cudagraph_capture_size": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "Maximum CUDA graph capture size (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--max-cudagraph-capture-size",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Removed from CLI in vLLM 0.22.0. Parameter still available as EngineArgs field and can be set via environment variables or configuration files.",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "moe_backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "MoE kernel backend (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--moe-backend",
+      "choices": [
+        "aiter",
+        "aiter_mega_moe",
+        "aiter_triton_mxfp4_bf16",
+        "aiter_triton_mxfp4_mxfp4",
+        "aiter_triton_mxfp8_mxfp8",
+        "auto",
+        "b12x",
+        "batched_triton",
+        "cutlass",
+        "deep_gemm",
+        "deep_gemm_mega_moe",
+        "emulation",
+        "flashinfer_b12x",
+        "flashinfer_cutedsl",
+        "flashinfer_cutlass",
+        "flashinfer_moe_ep_cutedsl",
+        "flashinfer_moe_ep_mega_deep_gemm",
+        "flashinfer_trtllm",
+        "flydsl",
+        "hpc",
+        "humming",
+        "marlin",
+        "rdna3",
+        "rdna3_int4_int8",
+        "triton",
+        "triton_unfused",
+        null
+      ],
+      "importance": "medium",
+      "hint": "v0.30.0: added aiter_triton_mxfp4_bf16, rdna3. v0.29.0: added b12x, flashinfer_moe_ep_mega_*"
+    },
+    "ir_op_priority": {
+      "type": "string",
+      "category": "advanced",
+      "description": "IR operator priority configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--ir-op-priority",
+      "importance": "low",
+      "hint": "JSON config for vLLM IR operator priorities",
+      "deprecated": true,
+      "deprecation_note": "Deprecated in vLLM v0.33.0; removal planned in vLLM v0.34.0 (#63371)",
+      "removed_from_cli_in": "v0.34.0"
+    },
+    "enable_flashinfer_autotune": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Enable FlashInfer autotuning (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-flashinfer-autotune",
+      "importance": "low",
+      "hint": "Auto-tunes FlashInfer kernel parameters for best performance",
+      "deprecated": true,
+      "deprecation_note": "Removed from CLI in vLLM 0.22.0. Parameter still available as EngineArgs field and can be set via environment variables or configuration files.",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "kv_transfer_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "KV transfer configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--kv-transfer-config",
+      "importance": "low",
+      "hint": "JSON config for KV cache transfer in disaggregated serving",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "kv_events_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "KV events configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--kv-events-config",
+      "importance": "low",
+      "hint": "JSON config for GPU-side KV events in HMA"
+    },
+    "ec_transfer_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "EC transfer configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--ec-transfer-config",
+      "importance": "low",
+      "hint": "JSON config for expert chunk transfer",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "reasoning_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Reasoning configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--reasoning-config",
+      "importance": "low",
+      "hint": "JSON config for reasoning model settings"
+    },
+    "structured_outputs_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Structured outputs configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--structured-outputs-config",
+      "importance": "low",
+      "hint": "JSON config for structured output settings",
+      "deprecated": true,
+      "deprecation_note": "Removed from CLI in vLLM 0.22.0. Parameter still available as EngineArgs field and can be set via environment variables or configuration files.",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "attention_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Attention configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--attention-config",
+      "importance": "low",
+      "hint": "JSON config for attention backend settings"
+    },
+    "kernel_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Kernel configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--kernel-config",
+      "importance": "low",
+      "hint": "JSON config for kernel-level settings"
+    },
+    "profiler_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Profiler configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--profiler-config",
+      "importance": "low",
+      "hint": "JSON config for profiling settings"
+    },
+    "weight_transfer_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Weight transfer configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--weight-transfer-config",
+      "importance": "low",
+      "hint": "JSON config for weight transfer settings",
+      "deprecated": true,
+      "deprecation_note": "Removed from CLI in vLLM 0.22.0. Parameter still available as EngineArgs field and can be set via environment variables or configuration files.",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "additional_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Additional vLLM configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--additional-config",
+      "importance": "low",
+      "hint": "JSON config for additional vLLM settings"
+    },
+    "mamba_backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Mamba backend for hybrid models (vLLM 0.20+)",
+      "default": "triton",
+      "cli_flag": "--mamba-backend",
+      "choices": [
+        "triton",
+        "flashinfer",
+        "cpu"
+      ],
+      "importance": "low",
+      "hint": "v0.28.0: added cpu backend"
+    },
+    "enable_mamba_cache_stochastic_rounding": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Enable stochastic rounding for Mamba cache (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-mamba-cache-stochastic-rounding",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "mamba_block_size": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "Mamba cache block size (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--mamba-block-size",
+      "validation": {
+        "min": 8
+      },
+      "importance": "low",
+      "hint": "Must be a multiple of 8. Only set when prefix caching is enabled."
+    },
+    "mamba_cache_mode": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Mamba cache mode (vLLM 0.20+)",
+      "default": "none",
+      "cli_flag": "--mamba-cache-mode",
+      "choices": [
+        "none",
+        "align"
+      ],
+      "importance": "low",
+      "hint": "'align' recommended for speculative decoding with Mamba models | 'all' removed in vLLM v0.32.0 (#58997): --mamba-cache-mode all now fails validation",
+      "deprecated": true,
+      "deprecation_note": "No-op since vLLM v0.33.0 (#60043); removed from CLI in vLLM v0.35.0 (#63830)",
+      "removed_from_cli_in": "v0.35.0"
+    },
+    "mamba_cache_dtype": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Mamba cache data type (vLLM 0.20+)",
+      "default": "auto",
+      "cli_flag": "--mamba-cache-dtype",
+      "choices": [
+        "auto",
+        "float32",
+        "float16",
+        "bfloat16"
+      ],
+      "importance": "low"
+    },
+    "mamba_ssm_cache_dtype": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Mamba SSM cache data type (vLLM 0.20+)",
+      "default": "auto",
+      "cli_flag": "--mamba-ssm-cache-dtype",
+      "choices": [
+        "auto",
+        "float32",
+        "float16",
+        "bfloat16"
+      ],
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "offload_backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Offload backend for model weights",
+      "default": null,
+      "cli_flag": "--offload-backend",
+      "choices": [
+        "auto",
+        "uva",
+        "prefetch"
+      ],
+      "importance": "medium",
+      "hint": "auto: prefetch if --offload-group-size>0 else uva if --cpu-offload-gb>0"
+    },
+    "cpu_offload_params": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Parameters to offload to CPU (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--cpu-offload-params",
+      "importance": "low",
+      "hint": "Comma-separated list of parameter names to offload"
+    },
+    "offload_group_size": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "Number of layers per offload group (enables prefetch backend)",
+      "default": null,
+      "cli_flag": "--offload-group-size",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low"
+    },
+    "offload_num_in_group": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "Layers offloaded to CPU in each group of offload_group_size",
+      "default": null,
+      "cli_flag": "--offload-num-in-group",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low"
+    },
+    "offload_prefetch_step": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "Layers prefetched ahead of compute (<= offload_num_in_group)",
+      "default": null,
+      "cli_flag": "--offload-prefetch-step",
+      "validation": {
+        "min": 0
+      },
+      "importance": "low"
+    },
+    "offload_params": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Parameters to offload (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--offload-params",
+      "importance": "low"
+    },
+    "gdn_prefill_backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "GDN (Gated DeltaNet) prefill backend (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--gdn-prefill-backend",
+      "choices": [
+        "flashinfer",
+        "triton",
+        "cutedsl",
+        "aiter_flydsl",
+        "sycl",
+        "hip"
+      ],
+      "importance": "low",
+      "hint": "GDN = Gated DeltaNet; 'sycl' added for XPU in vLLM 0.33.0 (vLLM #56835)"
+    },
+    "kv_cache_metrics": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable KV cache metrics (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--kv-cache-metrics",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "kv_cache_metrics_sample": {
+      "type": "float",
+      "category": "monitoring",
+      "description": "KV cache metrics sampling rate (vLLM 0.20+)",
+      "default": 1.0,
+      "cli_flag": "--kv-cache-metrics-sample",
+      "validation": {
+        "min": 0.0,
+        "max": 1.0
+      },
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Removed from CLI in vLLM 0.22.0. Parameter still available as EngineArgs field and can be set via environment variables or configuration files.",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "cudagraph_metrics": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable CUDA graph metrics (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--cudagraph-metrics",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_layerwise_nvtx_tracing": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable layerwise NVTX tracing (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-layerwise-nvtx-tracing",
+      "importance": "low",
+      "hint": "For profiling with Nsight Systems",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_mfu_metrics": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable MFU (Model FLOPs Utilization) metrics (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-mfu-metrics",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_logging_iteration_details": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable detailed iteration logging (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-logging-iteration-details",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "enable_mm_processor_stats": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable multimodal processor statistics (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--enable-mm-processor-stats",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "scheduling_policy": {
+      "type": "choice",
+      "category": "performance",
+      "description": "Scheduling policy (vLLM 0.20+)",
+      "default": "fcfs",
+      "cli_flag": "--scheduling-policy",
+      "choices": [
+        "fcfs",
+        "utilization"
+      ],
+      "importance": "low",
+      "hint": "fcfs = first-come-first-served, utilization = optimize GPU utilization",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "max_long_partial_prefills": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Max concurrent long partial prefills (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--max-long-partial-prefills",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "scheduler_reserve_full_isl": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Reserve full inter-step latency for scheduler (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--scheduler-reserve-full-isl",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "disable_hybrid_kv_cache_manager": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Disable hybrid KV cache manager (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--disable-hybrid-kv-cache-manager",
+      "importance": "low",
+      "hint": "Set to false (--no-disable-hybrid-kv-cache-manager) to let vLLM decide. Required with KV connectors.",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "stream_interval": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Streaming interval in tokens (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--stream-interval",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "hint": "Number of tokens between streaming updates",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "disable_chunked_mm_input": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Disable chunked multimodal input (vLLM 0.20+)",
+      "default": false,
+      "cli_flag": "--disable-chunked-mm-input",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "scheduler_cls": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Custom scheduler class (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--scheduler-cls",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "allowed_local_media_path": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Allowed local media path for multimodal inputs (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--allowed-local-media-path",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "allowed_media_domains": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Allowed media domains (comma-separated, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--allowed-media-domains",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "config_format": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Config format (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--config-format",
+      "choices": [
+        "auto",
+        "hf",
+        "vllm"
+      ],
+      "importance": "low"
+    },
+    "pooler_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Pooler configuration (JSON, vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--pooler-config",
+      "importance": "low",
+      "hint": "JSON config for pooling models"
+    },
+    "logits_processors": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Custom logit processors (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--logits-processors",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "io_processor_plugin": {
+      "type": "string",
+      "category": "advanced",
+      "description": "I/O processor plugin path (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--io-processor-plugin",
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "renderer_num_workers": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "Number of renderer workers (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--renderer-num-workers",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "deprecated": true,
+      "deprecation_note": "Argument no longer in vLLM source",
+      "removed_from_cli_in": "v0.22.0"
+    },
+    "hf_config_path": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Path to HF config directory (vLLM 0.20+)",
+      "default": null,
+      "cli_flag": "--hf-config-path",
+      "importance": "low"
+    },
+    "allow_credentials": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Allow credentials in CORS requests",
+      "cli_flag": "--allow-credentials",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "code_revision": {
+      "type": "string",
+      "category": "model",
+      "description": "Revision of the code (model implementation) to use from the model repo",
+      "cli_flag": "--code-revision",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "convert": {
+      "type": "choice",
+      "category": "model",
+      "description": "Convert model format on load",
+      "cli_flag": "--convert",
+      "choices": [
+        "none",
+        "gguf",
+        "auto"
+      ],
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "data_parallel_supervisor_port": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Port for data parallel supervisor communication",
+      "cli_flag": "--data-parallel-supervisor-port",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "default_chat_template_kwargs": {
+      "type": "string",
+      "category": "api",
+      "description": "Default kwargs for chat template rendering",
+      "cli_flag": "--default-chat-template-kwargs",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "default_mm_loras": {
+      "type": "string",
+      "category": "model",
+      "description": "Default multimodal LoRA modules to load",
+      "cli_flag": "--default-mm-loras",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "disable_access_log_for_endpoints": {
+      "type": "string",
+      "category": "api",
+      "description": "Disable access logging for specific endpoints (comma-separated)",
+      "cli_flag": "--disable-access-log-for-endpoints",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "disable_fastapi_docs": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Disable FastAPI Swagger/ReDoc documentation endpoints",
+      "cli_flag": "--disable-fastapi-docs",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "disable_uvicorn_access_log": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Disable uvicorn access logging",
+      "cli_flag": "--disable-uvicorn-access-log",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "download_dir": {
+      "type": "string",
+      "category": "model",
+      "description": "Directory to download and cache models",
+      "cli_flag": "--download-dir",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "dp_supervisor_probe_failure_threshold": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Number of probe failures before considering DP worker unhealthy",
+      "cli_flag": "--dp-supervisor-probe-failure-threshold",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "dp_supervisor_probe_interval_s": {
+      "type": "float",
+      "category": "parallelism",
+      "description": "Interval in seconds between DP supervisor probes",
+      "cli_flag": "--dp-supervisor-probe-interval-s",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "dp_supervisor_probe_timeout_s": {
+      "type": "float",
+      "category": "parallelism",
+      "description": "Timeout in seconds for DP supervisor probe responses",
+      "cli_flag": "--dp-supervisor-probe-timeout-s",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "enable_flash_late_interaction": {
+      "type": "boolean",
+      "category": "attention",
+      "description": "Enable FlashAttention late interaction for improved performance",
+      "cli_flag": "--enable-flash-late-interaction",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "enable_force_include_usage": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Force include usage statistics in responses",
+      "cli_flag": "--enable-force-include-usage",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "enable_log_deltas": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Enable logging of response deltas for streaming",
+      "cli_flag": "--enable-log-deltas",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "enable_log_outputs": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Enable logging of model outputs",
+      "cli_flag": "--enable-log-outputs",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "enable_offline_docs": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Enable offline documentation access",
+      "cli_flag": "--enable-offline-docs",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "enable_request_id_headers": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Include request ID in response headers",
+      "cli_flag": "--enable-request-id-headers",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "enable_server_load_tracking": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable server load tracking metrics",
+      "cli_flag": "--enable-server-load-tracking",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "enable_ssl_refresh": {
+      "type": "boolean",
+      "category": "security",
+      "description": "Enable automatic SSL certificate refresh",
+      "cli_flag": "--enable-ssl-refresh",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "enable_tokenizer_info_endpoint": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Expose tokenizer information endpoint",
+      "cli_flag": "--enable-tokenizer-info-endpoint",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "exclude_tools_when_tool_choice_none": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Exclude tools from the prompt when tool_choice is none",
+      "cli_flag": "--exclude-tools-when-tool-choice-none",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "fingerprint_value": {
+      "type": "string",
+      "category": "api",
+      "description": "Custom fingerprint value for request tracking",
+      "cli_flag": "--fingerprint-value",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "h11_max_header_count": {
+      "type": "integer",
+      "category": "api",
+      "description": "Maximum number of HTTP headers allowed (h11 protocol)",
+      "cli_flag": "--h11-max-header-count",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "h11_max_incomplete_event_size": {
+      "type": "integer",
+      "category": "api",
+      "description": "Maximum size of incomplete HTTP events (h11 protocol)",
+      "cli_flag": "--h11-max-incomplete-event-size",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "hf_token": {
+      "type": "string",
+      "category": "model",
+      "description": "Hugging Face authentication token for private models",
+      "cli_flag": "--hf-token",
+      "importance": "high",
+      "added_in": "v0.22.0"
+    },
+    "ignore_patterns": {
+      "type": "string",
+      "category": "model",
+      "description": "Patterns to ignore when loading model files",
+      "cli_flag": "--ignore-patterns",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "linear_backend": {
+      "type": "choice",
+      "category": "performance",
+      "description": "Backend for linear layer operations",
+      "cli_flag": "--linear-backend",
+      "choices": [
+        "auto",
+        "cutlass",
+        "flashinfer_cutlass",
+        "flashinfer_cutedsl",
+        "flashinfer_trtllm",
+        "flashinfer_cudnn",
+        "flashinfer_b12x",
+        "b12x",
+        "marlin",
+        "humming",
+        "triton",
+        "deep_gemm",
+        "torch",
+        "aiter",
+        "machete",
+        "fbgemm",
+        "conch",
+        "exllama",
+        "emulation",
+        "xpu",
+        "xpu_woq"
+      ],
+      "importance": "high",
+      "added_in": "v0.22.0",
+      "hint": "v0.28.0: added b12x, deep_gemm, torch, machete, fbgemm, conch, exllama, emulation, xpu, xpu_woq"
+    },
+    "load_format": {
+      "type": "choice",
+      "category": "model",
+      "description": "Format for loading model weights",
+      "cli_flag": "--load-format",
+      "choices": [
+        "auto",
+        "pt",
+        "safetensors",
+        "npcache",
+        "dummy",
+        "tensorizer",
+        "gguf",
+        "bitsandbytes",
+        "modelscope",
+        "ipc_cache"
+      ],
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "log_error_stack": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Include stack traces in error responses",
+      "cli_flag": "--log-error-stack",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "master_addr": {
+      "type": "string",
+      "category": "parallelism",
+      "description": "Master node address for distributed training",
+      "cli_flag": "--master-addr",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "master_port": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Master node port for distributed training",
+      "cli_flag": "--master-port",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "middleware": {
+      "type": "string",
+      "category": "api",
+      "description": "ASGI middleware to apply to the server",
+      "cli_flag": "--middleware",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "model_loader_extra_config": {
+      "type": "string",
+      "category": "model",
+      "description": "Extra configuration for model loading (JSON string)",
+      "cli_flag": "--model-loader-extra-config",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "nnodes": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Number of nodes in the cluster",
+      "cli_flag": "--nnodes",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "node_rank": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Rank of this node in the cluster",
+      "cli_flag": "--node-rank",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "return_tokens_as_token_ids": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Return tokens as token IDs instead of decoded strings",
+      "cli_flag": "--return-tokens-as-token-ids",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "root_path": {
+      "type": "string",
+      "category": "api",
+      "description": "Root path prefix for all API endpoints",
+      "cli_flag": "--root-path",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "runner": {
+      "type": "choice",
+      "category": "model",
+      "description": "Runner mode: llm, worker, or scraper",
+      "cli_flag": "--runner",
+      "choices": [
+        "llm",
+        "worker",
+        "scraper"
+      ],
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "spec_method": {
+      "type": "choice",
+      "category": "performance",
+      "description": "Speculative decoding method. Convenience flag for --speculative-config['method']. Includes v0.30.0 glm5_next_mtp.",
+      "cli_flag": "--spec-method",
+      "choices": [
+        "bailing_hybrid_mtp",
+        "bailing_hybrid_v3_mtp",
+        "custom_class",
+        "deepseek_mtp",
+        "dflash",
+        "dfly",
+        "dots3_note_mtp",
+        "draft_model",
+        "dspark",
+        "eagle",
+        "eagle3",
+        "ernie_mtp",
+        "exaone4_5_mtp",
+        "exaone_moe_mtp",
+        "extract_hidden_states",
+        "gemma4_mtp",
+        "glm4_moe_lite_mtp",
+        "glm4_moe_mtp",
+        "glm5_next_mtp",
+        "glm_ocr_mtp",
+        "hy_v3_mtp",
+        "hy_v4_mtp",
+        "inkling_mtp",
+        "kimi_k3_mtp",
+        "longcat_flash_mtp",
+        "medusa",
+        "mimo_mtp",
+        "mimo_v2_mtp",
+        "minimax_m3_mtp",
+        "mlp_speculator",
+        "mtp",
+        "nemotron_h_mtp",
+        "nemotron_shortcut_mtp",
+        "ngram",
+        "ngram_gpu",
+        "none",
+        "pangu_ultra_moe_mtp",
+        "qwen3_5_mtp",
+        "qwen3_next_mtp",
+        "qwen4_exp_mtp",
+        "step3p5_mtp",
+        "suffix"
+      ],
+      "importance": "medium",
+      "hint": "v0.29.0: added hy_v4_mtp, qwen4_exp_mtp. DFlash/DSpark via dflash/dspark; DFlash2 loads from speculators format",
+      "added_in": "v0.22.0"
+    },
+    "spec_model": {
+      "type": "string",
+      "category": "performance",
+      "description": "Speculative decoding draft model. Convenience flag for --speculative-config['model'].",
+      "cli_flag": "--spec-model",
+      "importance": "medium",
+      "hint": "Mutually exclusive with --speculative-config['model']. For MTP/DSpark, the draft module is typically embedded in the model checkpoint.",
+      "added_in": "v0.22.0"
+    },
+    "spec_tokens": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Number of speculative tokens. Convenience flag for --speculative-config['num_speculative_tokens'].",
+      "cli_flag": "--spec-tokens",
+      "default": null,
+      "validation": {
+        "min": 1,
+        "max": 100
+      },
+      "importance": "medium",
+      "hint": "Mutually exclusive with --speculative-config['num_speculative_tokens']. Typical values: 3 for MTP, 7 for DSpark.",
+      "added_in": "v0.22.0"
+    },
+    "ssl_ca_certs": {
+      "type": "string",
+      "category": "security",
+      "description": "Path to SSL CA certificates file",
+      "cli_flag": "--ssl-ca-certs",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "ssl_cert_reqs": {
+      "type": "integer",
+      "category": "security",
+      "description": "SSL certificate requirements (0=none, 1=optional, 2=required)",
+      "cli_flag": "--ssl-cert-reqs",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "ssl_ciphers": {
+      "type": "string",
+      "category": "security",
+      "description": "SSL ciphers to use (OpenSSL cipher string)",
+      "cli_flag": "--ssl-ciphers",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "tokens_only": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Return only tokens without additional metadata",
+      "cli_flag": "--tokens-only",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "tool_server": {
+      "type": "string",
+      "category": "api",
+      "description": "URL of the tool server for function calling",
+      "cli_flag": "--tool-server",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "trust_request_chat_template": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Trust chat template provided in client requests",
+      "cli_flag": "--trust-request-chat-template",
+      "importance": "medium",
+      "added_in": "v0.22.0"
+    },
+    "uds": {
+      "type": "string",
+      "category": "api",
+      "description": "Unix domain socket path for server communication",
+      "cli_flag": "--uds",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "use_tqdm_on_load": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Show tqdm progress bar during model loading",
+      "cli_flag": "--use-tqdm-on-load",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "worker_cls": {
+      "type": "string",
+      "category": "parallelism",
+      "description": "Custom worker class for distributed execution",
+      "cli_flag": "--worker-cls",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "mamba_config": {
+      "type": "string",
+      "category": "model",
+      "description": "Mamba model configuration (JSON string)",
+      "cli_flag": "--mamba-config",
+      "importance": "low",
+      "added_in": "v0.22.0"
+    },
+    "limit_per_prompt": {
+      "type": "string",
+      "description": "Synced from vLLM GitHub: New argument in vLLM source",
+      "cli_flag": "--limit-per-prompt",
+      "importance": "medium",
+      "synced": true,
+      "category": "advanced",
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.24.0"
+    },
+    "media_io_kwargs": {
+      "type": "string",
+      "description": "Synced from vLLM GitHub: New argument in vLLM source",
+      "cli_flag": "--media-io-kwargs",
+      "importance": "medium",
+      "synced": true,
+      "category": "advanced"
+    },
+    "override_generation_config": {
+      "type": "string",
+      "description": "Synced from vLLM GitHub: New argument in vLLM source",
+      "cli_flag": "--override-generation-config",
+      "importance": "medium",
+      "synced": true,
+      "category": "advanced"
+    },
+    "device_ids": {
+      "type": "list",
+      "category": "internal",
+      "description": "Device IDs to use (replaces CUDA_VISIBLE_DEVICES). List of GPU indices or device strings.",
+      "cli_flag": "--device-ids",
+      "importance": "critical",
+      "hint": "Managed by GPU Selection. vLLM v0.24.0+ uses --device-ids instead of CUDA_VISIBLE_DEVICES.",
+      "new_in": "v0.24.0",
+      "ui_hidden": true,
+      "synced": true
+    },
+    "device": {
+      "type": "string",
+      "category": "internal",
+      "description": "Deprecated: use device_ids instead. Comma-separated GPU indices.",
+      "cli_flag": "",
+      "importance": "low",
+      "ui_hidden": true,
+      "deprecated": true
+    },
+    "data_parallel_backend": {
+      "type": "choice",
+      "category": "parallelism",
+      "description": "Data parallel backend for distributed serving.",
+      "cli_flag": "--data-parallel-backend",
+      "default": "auto",
+      "choices": [
+        "auto",
+        "ray",
+        "mp"
+      ],
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "data_parallel_external_lb": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable external load balancer for data parallel.",
+      "cli_flag": "--data-parallel-external-lb",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "data_parallel_hybrid_lb": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable hybrid load balancing for data parallel.",
+      "cli_flag": "--data-parallel-hybrid-lb",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "data_parallel_multi_port_external_lb": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable multi-port external load balancer for data parallel.",
+      "cli_flag": "--data-parallel-multi-port-external-lb",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.25.0 - use data_parallel_external_lb with hybrid_lb instead"
+    },
+    "data_parallel_rank": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Data parallel rank for this process.",
+      "cli_flag": "--data-parallel-rank",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "disable_nccl_for_dp_synchronization": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Disable NCCL for data parallel synchronization.",
+      "cli_flag": "--disable-nccl-for-dp-synchronization",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "dbo_decode_token_threshold": {
+      "type": "integer",
+      "category": "scheduling",
+      "description": "Token threshold for DBO decode phase.",
+      "cli_flag": "--dbo-decode-token-threshold",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "dbo_prefill_token_threshold": {
+      "type": "integer",
+      "category": "scheduling",
+      "description": "Token threshold for DBO prefill phase.",
+      "cli_flag": "--dbo-prefill-token-threshold",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "dcp_kv_cache_interleave_size": {
+      "type": "integer",
+      "category": "memory",
+      "description": "DCP KV cache interleave size.",
+      "cli_flag": "--dcp-kv-cache-interleave-size",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "cp_kv_cache_interleave_size": {
+      "type": "integer",
+      "category": "memory",
+      "description": "CP KV cache interleave size.",
+      "cli_flag": "--cp-kv-cache-interleave-size",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "distributed_timeout_seconds": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Distributed communication timeout in seconds.",
+      "cli_flag": "--distributed-timeout-seconds",
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "cpu_distributed_timeout_seconds": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "CPU distributed communication timeout in seconds.",
+      "cli_flag": "--cpu-distributed-timeout-seconds",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "lora_dtype": {
+      "type": "string",
+      "category": "lora",
+      "description": "Data type for LoRA weights.",
+      "cli_flag": "--lora-dtype",
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "lora_target_modules": {
+      "type": "list",
+      "category": "lora",
+      "description": "Target modules for LoRA fine-tuning.",
+      "cli_flag": "--lora-target-modules",
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "enable_mixed_moe_lora_format": {
+      "type": "boolean",
+      "category": "lora",
+      "description": "Enable mixed MoE LoRA format.",
+      "cli_flag": "--enable-mixed-moe-lora-format",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "enable_tower_connector_lora": {
+      "type": "boolean",
+      "category": "lora",
+      "description": "Enable tower connector LoRA.",
+      "cli_flag": "--enable-tower-connector-lora",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "specialize_active_lora": {
+      "type": "boolean",
+      "category": "lora",
+      "description": "Specialize active LoRA adapters.",
+      "cli_flag": "--specialize-active-lora",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "fully_sharded_loras": {
+      "type": "boolean",
+      "category": "lora",
+      "description": "Enable fully sharded LoRA.",
+      "cli_flag": "--fully-sharded-loras",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mm_encoder_attn_backend": {
+      "type": "choice",
+      "category": "model",
+      "description": "Attention backend for multimodal encoder.",
+      "cli_flag": "--mm-encoder-attn-backend",
+      "choices": [
+        "auto",
+        "flash_attn",
+        "triton",
+        "xformers"
+      ],
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mm_encoder_attn_dtype": {
+      "type": "string",
+      "category": "model",
+      "description": "Attention data type for multimodal encoder.",
+      "cli_flag": "--mm-encoder-attn-dtype",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mm_encoder_fp8_scale_path": {
+      "type": "string",
+      "category": "model",
+      "description": "Path to FP8 scale for multimodal encoder.",
+      "cli_flag": "--mm-encoder-fp8-scale-path",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mm_encoder_fp8_scale_save_path": {
+      "type": "string",
+      "category": "model",
+      "description": "Path to save FP8 scale for multimodal encoder.",
+      "cli_flag": "--mm-encoder-fp8-scale-save-path",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mm_encoder_fp8_scale_save_margin": {
+      "type": "float",
+      "category": "model",
+      "description": "FP8 scale save margin for multimodal encoder.",
+      "cli_flag": "--mm-encoder-fp8-scale-save-margin",
+      "default": 0.0,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mm_encoder_only": {
+      "type": "boolean",
+      "category": "model",
+      "description": "Run multimodal encoder only.",
+      "cli_flag": "--mm-encoder-only",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mm_processor_cache_gb": {
+      "type": "float",
+      "category": "model",
+      "description": "Multimodal processor cache size in GB.",
+      "cli_flag": "--mm-processor-cache-gb",
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mm_shm_cache_max_object_size_mb": {
+      "type": "integer",
+      "category": "model",
+      "description": "Max shared memory cache object size in MB.",
+      "cli_flag": "--mm-shm-cache-max-object-size-mb",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mm_tensor_ipc": {
+      "type": "choice",
+      "category": "model",
+      "description": "Multimodal tensor IPC mode.",
+      "cli_flag": "--mm-tensor-ipc",
+      "default": "auto",
+      "choices": [
+        "auto",
+        "on",
+        "off"
+      ],
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "interleave_mm_strings": {
+      "type": "boolean",
+      "category": "model",
+      "description": "Interleave multimodal strings.",
+      "cli_flag": "--interleave-mm-strings",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "limit_mm_per_prompt": {
+      "type": "dict",
+      "category": "model",
+      "description": "Limit multimodal inputs per prompt.",
+      "cli_flag": "--limit-mm-per-prompt",
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.25.0 - multimodal limits handled internally"
+    },
+    "skip_mm_profiling": {
+      "type": "boolean",
+      "category": "model",
+      "description": "Skip multimodal profiling.",
+      "cli_flag": "--skip-mm-profiling",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "video_pruning_rate": {
+      "type": "float",
+      "category": "model",
+      "description": "Video pruning rate for multimodal inputs.",
+      "cli_flag": "--video-pruning-rate",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "enable_mm_embeds": {
+      "type": "boolean",
+      "category": "model",
+      "description": "Enable multimodal embeddings.",
+      "cli_flag": "--enable-mm-embeds",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "safetensors_load_strategy": {
+      "type": "choice",
+      "category": "model",
+      "description": "Safetensors loading strategy.",
+      "cli_flag": "--safetensors-load-strategy",
+      "choices": [
+        "auto",
+        "parallel",
+        "sequential"
+      ],
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "safetensors_prefetch_block_size": {
+      "type": "integer",
+      "category": "model",
+      "description": "Safetensors prefetch block size.",
+      "cli_flag": "--safetensors-prefetch-block-size",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "safetensors_prefetch_num_threads": {
+      "type": "integer",
+      "category": "model",
+      "description": "Safetensors prefetch number of threads.",
+      "cli_flag": "--safetensors-prefetch-num-threads",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "pt_load_map_location": {
+      "type": "string",
+      "category": "model",
+      "description": "PyTorch load map location.",
+      "cli_flag": "--pt-load-map-location",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "model_weights": {
+      "type": "string",
+      "category": "model",
+      "description": "Path to model weights file.",
+      "cli_flag": "--model-weights",
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "allow_deprecated_quantization": {
+      "type": "boolean",
+      "category": "quantization",
+      "description": "Allow deprecated quantization methods.",
+      "cli_flag": "--allow-deprecated-quantization",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "kv_sharing_fast_prefill": {
+      "type": "boolean",
+      "category": "memory",
+      "description": "Enable fast prefill for KV sharing.",
+      "cli_flag": "--kv-sharing-fast-prefill",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "num_gpu_blocks_override": {
+      "type": "integer",
+      "category": "memory",
+      "description": "Override number of GPU blocks.",
+      "cli_flag": "--num-gpu-blocks-override",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "numa_bind_cpus": {
+      "type": "list",
+      "category": "parallelism",
+      "description": "NUMA bind CPU list.",
+      "cli_flag": "--numa-bind-cpus",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "numa_bind_nodes": {
+      "type": "list",
+      "category": "parallelism",
+      "description": "NUMA bind nodes list.",
+      "cli_flag": "--numa-bind-nodes",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "prefill_schedule_interval": {
+      "type": "integer",
+      "category": "scheduling",
+      "description": "Prefill schedule interval.",
+      "cli_flag": "--prefill-schedule-interval",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "sliding_window": {
+      "type": "integer",
+      "category": "model",
+      "description": "Sliding window size.",
+      "cli_flag": "--sliding-window",
+      "importance": "medium",
+      "new_in": "v0.24.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.25.0 - sliding window managed by attention_config"
+    },
+    "aggregate_engine_logging": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Aggregate engine logging.",
+      "cli_flag": "--aggregate-engine-logging",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.25.0 - engine logging aggregation consolidated into core logging"
+    },
+    "collect_detailed_traces": {
+      "type": "list",
+      "category": "monitoring",
+      "description": "Collect detailed traces for specified modules.",
+      "cli_flag": "--collect-detailed-traces",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "diffusion_config": {
+      "type": "dict",
+      "category": "model",
+      "description": "Configuration for diffusion models (e.g., DiffusionGemma).",
+      "cli_flag": "--diffusion-config",
+      "importance": "medium",
+      "hint": "Required for DiffusionGemma and other diffusion LLMs.",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "enable_cumem_allocator": {
+      "type": "boolean",
+      "category": "memory",
+      "description": "Enable cuMem allocator.",
+      "cli_flag": "--enable-cumem-allocator",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "fail_on_environ_validation": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Fail on environment validation errors.",
+      "cli_flag": "--fail-on-environ-validation",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.25.0 - environment validation is always enforced"
+    },
+    "jit_monitor_verbose": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable verbose JIT monitoring.",
+      "cli_flag": "--jit-monitor-verbose",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "mamba_cache_philox_rounds": {
+      "type": "integer",
+      "category": "model",
+      "description": "Mamba cache Philox rounding rounds.",
+      "cli_flag": "--mamba-cache-philox-rounds",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.25.0 - use stochastic_rounding_philox_rounds instead"
+    },
+    "show_hidden_metrics_for_version": {
+      "type": "string",
+      "category": "monitoring",
+      "description": "Show hidden metrics for specified version.",
+      "cli_flag": "--show-hidden-metrics-for-version",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "shutdown_timeout": {
+      "type": "integer",
+      "category": "advanced",
+      "description": "Shutdown timeout in seconds.",
+      "cli_flag": "--shutdown-timeout",
+      "default": 0,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.25.0 - shutdown timeout managed internally"
+    },
+    "tokenizer_revision": {
+      "type": "string",
+      "category": "model",
+      "description": "Tokenizer revision.",
+      "cli_flag": "--tokenizer-revision",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "use_fp64_gumbel": {
+      "type": "boolean",
+      "category": "model",
+      "description": "Use FP64 for Gumbel sampling.",
+      "cli_flag": "--use-fp64-gumbel",
+      "default": false,
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "watermark": {
+      "type": "float",
+      "category": "scheduling",
+      "description": "Watermark value for KV cache scheduling.",
+      "cli_flag": "--watermark",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "worker_extension_cls": {
+      "type": "string",
+      "category": "parallelism",
+      "description": "Worker extension class.",
+      "cli_flag": "--worker-extension-cls",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true
+    },
+    "default_max_num_seqs": {
+      "type": "dict",
+      "category": "scheduling",
+      "description": "Default max number of sequences by usage context.",
+      "cli_flag": "--default-max-num-seqs",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.25.0 - sequence limits managed dynamically"
+    },
+    "default_max_num_batched_tokens": {
+      "type": "dict",
+      "category": "scheduling",
+      "description": "Default max batched tokens by usage context.",
+      "cli_flag": "--default-max-num-batched-tokens",
+      "importance": "low",
+      "new_in": "v0.24.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecated_in": "v0.30.0",
+      "deprecation_reason": "Removed in vLLM v0.30.0; use --max-num-batched-tokens or scheduler config overrides instead."
+    },
+    "backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Backend engine to use (e.g., mp, ray, debug). Selects the execution backend.",
+      "cli_flag": "--backend",
+      "importance": "medium",
+      "new_in": "v0.25.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.28.0 - use --distributed-executor-backend"
+    },
+    "cache_dtype": {
+      "type": "string",
+      "category": "memory",
+      "description": "Data type for KV cache storage.",
+      "cli_flag": "--cache-dtype",
+      "importance": "medium",
+      "new_in": "v0.25.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Renamed in vLLM v0.28.0 - use --kv-cache-dtype"
+    },
+    "enable_per_request_metrics": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable per-request timing metrics on API responses.",
+      "cli_flag": "--enable-per-request-metrics",
+      "importance": "medium",
+      "new_in": "v0.25.0",
+      "synced": true
+    },
+    "enable_stochastic_rounding": {
+      "type": "boolean",
+      "category": "quantization",
+      "description": "Enable stochastic rounding for quantized operations.",
+      "cli_flag": "--enable-stochastic-rounding",
+      "importance": "low",
+      "new_in": "v0.25.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Renamed in vLLM v0.28.0 - use --enable-mamba-cache-stochastic-rounding"
+    },
+    "jit_monitor_mode": {
+      "type": "choice",
+      "category": "monitoring",
+      "description": "JIT monitor mode for runtime performance monitoring.",
+      "cli_flag": "--jit-monitor-mode",
+      "importance": "low",
+      "new_in": "v0.25.0",
+      "synced": true
+    },
+    "method": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Inference method override for development/debugging.",
+      "cli_flag": "--method",
+      "importance": "low",
+      "ui_hidden": true,
+      "new_in": "v0.25.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Removed in vLLM v0.28.0"
+    },
+    "mm_ipc_gpu_memory_gb": {
+      "type": "number",
+      "category": "memory",
+      "description": "GPU memory size in GB for multimodal IPC shared memory.",
+      "cli_flag": "--mm-ipc-gpu-memory-gb",
+      "importance": "medium",
+      "new_in": "v0.25.0",
+      "synced": true
+    },
+    "model_class_overrides": {
+      "type": "string",
+      "category": "model",
+      "description": "Override model class for development/debugging.",
+      "cli_flag": "--model-class-overrides",
+      "importance": "low",
+      "ui_hidden": true,
+      "new_in": "v0.25.0",
+      "synced": true
+    },
+    "policy": {
+      "type": "string",
+      "category": "scheduling",
+      "description": "Scheduling policy override.",
+      "cli_flag": "--policy",
+      "importance": "low",
+      "new_in": "v0.25.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Renamed in vLLM v0.28.0 - use --scheduling-policy"
+    },
+    "quantization_config": {
+      "type": "string",
+      "category": "quantization",
+      "description": "Path to quantization configuration file.",
+      "cli_flag": "--quantization-config",
+      "importance": "medium",
+      "new_in": "v0.25.0",
+      "synced": true
+    },
+    "ray_workers_use_nsight": {
+      "type": "boolean",
+      "category": "monitoring",
+      "description": "Enable NVIDIA Nsight profiler for Ray workers.",
+      "cli_flag": "--ray-workers-use-nsight",
+      "importance": "low",
+      "new_in": "v0.25.0",
+      "synced": true
+    },
+    "stochastic_rounding_philox_rounds": {
+      "type": "number",
+      "category": "quantization",
+      "description": "Number of Philox rounds for stochastic rounding.",
+      "cli_flag": "--stochastic-rounding-philox-rounds",
+      "importance": "low",
+      "new_in": "v0.25.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Renamed in vLLM v0.28.0 - use --mamba-cache-philox-rounds"
+    },
+    "target_modules": {
+      "type": "list",
+      "category": "lora",
+      "description": "Target modules for LoRA/adapter application.",
+      "cli_flag": "--target-modules",
+      "importance": "medium",
+      "new_in": "v0.25.0",
+      "synced": true,
+      "deprecated": true,
+      "deprecation_note": "Renamed in vLLM v0.28.0 - use --lora-target-modules"
+    },
+    "ubatch_size": {
+      "type": "number",
+      "category": "scheduling",
+      "description": "Micro-batch size for compilation optimization.",
+      "cli_flag": "--ubatch-size",
+      "importance": "medium",
+      "new_in": "v0.25.0",
+      "synced": true
+    },
+    "cohere_format": {
+      "type": "string",
+      "category": "api",
+      "description": "Cohere API format (vLLM 0.28.0+)",
+      "default": "cmd4",
+      "cli_flag": "--cohere-format",
+      "importance": "low",
+      "new_in": "v0.28.0",
+      "hint": "Cohere chat format: cmd3 or cmd4"
+    },
+    "cohere_is_reasoning_model": {
+      "type": "boolean",
+      "category": "api",
+      "description": "Whether the model is a Cohere reasoning model (vLLM 0.28.0+)",
+      "default": true,
+      "cli_flag": "--cohere-is-reasoning-model",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "ec_manager_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Encoder cache manager configuration (JSON format, vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--ec-manager-config",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "enable_bf16x3_router_gemm": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Enable BF16x3 router GEMM (vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--enable-bf16x3-router-gemm",
+      "importance": "low",
+      "new_in": "v0.28.0",
+      "deprecated": true,
+      "deprecated_in": "v0.30.0",
+      "deprecation_reason": "Removed in vLLM v0.30.0; BF16x3 router GEMM is now default-on for SM100."
+    },
+    "enable_fault_tolerance": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Enable fault tolerance (vLLM 0.28.0+)",
+      "default": false,
+      "cli_flag": "--enable-fault-tolerance",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "enable_moe_shared_loras": {
+      "type": "boolean",
+      "category": "lora",
+      "description": "Enable MoE shared LoRAs (vLLM 0.28.0+)",
+      "default": false,
+      "cli_flag": "--enable-moe-shared-loras",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "fault_tolerance_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Fault tolerance configuration (JSON format, vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--fault-tolerance-config",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "fingerprint_mode": {
+      "type": "choice",
+      "category": "api",
+      "description": "Request fingerprinting mode (vLLM 0.28.0+)",
+      "default": "full",
+      "cli_flag": "--fingerprint-mode",
+      "choices": [
+        "full",
+        "hash",
+        "custom",
+        "none"
+      ],
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "kda_prefill_backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "KDA (Kimi K3) prefill backend (vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--kda-prefill-backend",
+      "choices": [
+        "auto",
+        "triton",
+        "flashkda"
+      ],
+      "importance": "low",
+      "new_in": "v0.28.0",
+      "hint": "flashkda: fused FlashKDA kernels for Kimi K3"
+    },
+    "mamba_ssu_algorithm": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Mamba selective state update algorithm (vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--mamba-ssu-algorithm",
+      "choices": [
+        "auto",
+        "simple",
+        "vertical",
+        "horizontal"
+      ],
+      "importance": "low",
+      "new_in": "v0.28.0",
+      "hint": "SSU algorithm for FlashInfer Mamba backend"
+    },
+    "max_num_scheduled_tokens": {
+      "type": "integer",
+      "category": "scheduling",
+      "description": "Maximum number of tokens scheduled per step (vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--max-num-scheduled-tokens",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "mm_device_do_normalize": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Normalize multimodal inputs on-device (vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--mm-device-do-normalize",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "mm_hasher_algorithm": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Multimodal cache hashing algorithm (vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--mm-hasher-algorithm",
+      "choices": [
+        "blake3",
+        "sha256",
+        "sha512"
+      ],
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "mm_processor_device": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Device for multimodal processor (vLLM 0.28.0+)",
+      "default": "auto",
+      "cli_flag": "--mm-processor-device",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "prefix_match_unit": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Prefix match unit size for partial-tail prefix reuse (vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--prefix-match-unit",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "replayssm_buffer_len": {
+      "type": "integer",
+      "category": "memory",
+      "description": "ReplaySSM buffer length (vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--replayssm-buffer-len",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "return_sampling_mask": {
+      "type": "boolean",
+      "category": "advanced",
+      "description": "Return sampling mask with outputs (vLLM 0.28.0+)",
+      "default": false,
+      "cli_flag": "--return-sampling-mask",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "uvicorn_log_level": {
+      "type": "choice",
+      "category": "api",
+      "description": "Uvicorn log level (vLLM 0.28.0+)",
+      "default": "info",
+      "cli_flag": "--uvicorn-log-level",
+      "choices": [
+        "critical",
+        "error",
+        "warning",
+        "info",
+        "debug",
+        "trace"
+      ],
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "use_replayssm": {
+      "type": "boolean",
+      "category": "memory",
+      "description": "Enable ReplaySSM (vLLM 0.28.0+)",
+      "default": false,
+      "cli_flag": "--use-replayssm",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "video_pruning_method": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Video frame pruning method (vLLM 0.28.0+)",
+      "default": null,
+      "cli_flag": "--video-pruning-method",
+      "importance": "low",
+      "new_in": "v0.28.0"
+    },
+    "dcp_q_replicate": {
+      "type": "boolean",
+      "category": "parallelism",
+      "description": "Enable DCP query replication (vLLM 0.29.0+); default-on for GLM sparse attention",
+      "default": null,
+      "cli_flag": "--dcp-q-replicate",
+      "importance": "low",
+      "new_in": "v0.29.0",
+      "hint": "Query replication across DCP ranks; ~on by default for GLM sparse attention"
+    },
+    "enable_batch_sharded_sampling": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Enable batch-sharded sampling in Model Runner V2 (vLLM 0.29.0+)",
+      "default": null,
+      "cli_flag": "--enable-batch-sharded-sampling",
+      "importance": "low",
+      "new_in": "v0.29.0",
+      "hint": "Cuts per-step logits memory by 1/TP under tensor parallel"
+    },
+    "enable_trace_replay": {
+      "type": "boolean",
+      "category": "model",
+      "description": "Enable trace capture/replay (trace_decode_token_ids, vLLM 0.29.0+)",
+      "default": null,
+      "cli_flag": "--enable-trace-replay",
+      "importance": "low",
+      "new_in": "v0.29.0",
+      "hint": "Deterministic decode replay for debugging"
+    },
+    "max_num_queued_reqs": {
+      "type": "integer",
+      "category": "scheduling",
+      "description": "Maximum number of queued requests (admission control, vLLM 0.29.0+)",
+      "default": null,
+      "cli_flag": "--max-num-queued-reqs",
+      "importance": "medium",
+      "new_in": "v0.29.0"
+    },
+    "max_num_queued_tokens": {
+      "type": "integer",
+      "category": "scheduling",
+      "description": "Maximum number of queued tokens (admission control, vLLM 0.29.0+)",
+      "default": null,
+      "cli_flag": "--max-num-queued-tokens",
+      "importance": "medium",
+      "new_in": "v0.29.0"
+    },
+    "per_request_spec_decode_metrics": {
+      "type": "choice",
+      "category": "monitoring",
+      "description": "Per-request speculative decoding acceptance metrics (vLLM 0.29.0+)",
+      "default": "none",
+      "cli_flag": "--per-request-spec-decode-metrics",
+      "choices": [
+        "none",
+        "summary",
+        "detailed"
+      ],
+      "importance": "low",
+      "new_in": "v0.29.0",
+      "hint": "Reports acceptance rates in OpenAI API responses"
+    },
+    "prefix_cache_retention_interval": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Prefix cache retention interval for SWA/SSM models (vLLM 0.29.0+)",
+      "default": 0,
+      "cli_flag": "--prefix-cache-retention-interval",
+      "importance": "medium",
+      "new_in": "v0.29.0",
+      "hint": "Default 0; dense retention auto-restored for hybrid models with EAGLE/MTP. Mamba internal prefill checkpoints: 9-25% TTFT gain"
+    },
+    "sse_keep_alive_interval": {
+      "type": "integer",
+      "category": "api",
+      "description": "SSE keep-alive comment interval in seconds for idle streams (vLLM 0.29.0+)",
+      "default": 0,
+      "cli_flag": "--sse-keep-alive-interval",
+      "importance": "low",
+      "new_in": "v0.29.0"
+    },
+    "engram_config": {
+      "type": "string",
+      "category": "model",
+      "description": "Engram N-gram lookup configuration (JSON string)",
+      "cli_flag": "--engram-config",
+      "importance": "low",
+      "added_in": "v0.30.0"
+    },
+    "watermark_config": {
+      "type": "string",
+      "category": "model",
+      "description": "KV cache watermark policy configuration (JSON string)",
+      "cli_flag": "--watermark-config",
+      "importance": "low",
+      "added_in": "v0.30.0"
+    },
+    "dp_sync_interval": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Data parallel step sync interval (vLLM 0.30.0+)",
+      "default": 16,
+      "cli_flag": "--dp-sync-interval",
+      "importance": "medium",
+      "hint": "Steps between DP rank syncs (vLLM 0.30.0+)",
+      "new_in": "v0.30.0"
+    },
+    "elastic_ep_max_dp_size": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Maximum data-parallel size for elastic EP scaling (vLLM 0.30.0+)",
+      "default": null,
+      "cli_flag": "--elastic-ep-max-dp-size",
+      "importance": "medium",
+      "hint": "Used with elastic EP scaling (vLLM 0.30.0+)",
+      "new_in": "v0.30.0"
+    },
+    "enable_mamba_fine_grained_prefix_cache": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Enable fine-grained prefix caching for Mamba/hybrid models (vLLM 0.30.0+)",
+      "default": false,
+      "cli_flag": "--enable-mamba-fine-grained-prefix-cache",
+      "importance": "low",
+      "hint": "Fine-grained prefix cache for hybrid SSM models (vLLM 0.30.0+)",
+      "new_in": "v0.30.0",
+      "deprecated": true,
+      "deprecation_note": "Renamed in vLLM 0.31.0 (#57382). Use --enable-mamba-shared-prefix-checkpoint instead.",
+      "removed_from_cli_in": "v0.31.0"
+    },
+    "enable_nccl_comm_suspend": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Enable NCCL communicator suspend/resume support (vLLM 0.30.0+)",
+      "default": false,
+      "cli_flag": "--enable-nccl-comm-suspend",
+      "importance": "low",
+      "hint": "Suspend NCCL comms to save GPU memory when idle (vLLM 0.30.0+)",
+      "new_in": "v0.30.0"
+    },
+    "enable_scale_out": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Enable scale-out serving mode (vLLM 0.30.0+)",
+      "default": false,
+      "cli_flag": "--enable-scale-out",
+      "importance": "low",
+      "hint": "Large-scale serving expansion mode (vLLM 0.30.0+)",
+      "new_in": "v0.30.0"
+    },
+    "kda_decode_backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "KDA decode kernel backend (vLLM 0.30.0+)",
+      "default": null,
+      "cli_flag": "--kda-decode-backend",
+      "choices": [
+        "auto",
+        "native",
+        "flashinfer",
+        "triton",
+        null
+      ],
+      "importance": "low",
+      "hint": "KDA (Kimi Delta Attention) decode backend (vLLM 0.30.0+)",
+      "new_in": "v0.30.0"
+    },
+    "sparse_indexer_topk_backend": {
+      "type": "choice",
+      "category": "advanced",
+      "description": "Sparse indexer top-k backend (vLLM 0.30.0+)",
+      "default": null,
+      "cli_flag": "--sparse-indexer-topk-backend",
+      "choices": [
+        "auto",
+        "deep_select",
+        "cooperative",
+        "persistent",
+        "per_row",
+        "flashinfer",
+        "flashinfer_gvr2",
+        "torch",
+        "aiter",
+        null
+      ],
+      "importance": "low",
+      "hint": "DSA/NSA indexer top-k kernel backend (vLLM 0.30.0+)",
+      "new_in": "v0.30.0"
+    },
+    "aux_output_config": {
+      "type": "string",
+      "category": "advanced",
+      "description": "Auxiliary-output delivery configuration (JSON, vLLM 0.31.0+)",
+      "default": null,
+      "cli_flag": "--aux-output-config",
+      "importance": "low",
+      "hint": "JSON config: enable_return_routed_experts, max_bytes (LRU capacity; null derives from KV cache capacity)",
+      "new_in": "v0.31.0"
+    },
+    "enable_mamba_shared_prefix_checkpoint": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Register a Mamba align checkpoint at the shared-prefix junction (vLLM 0.31.0+)",
+      "default": false,
+      "cli_flag": "--enable-mamba-shared-prefix-checkpoint",
+      "importance": "low",
+      "hint": "Only takes effect with mamba_cache_mode 'align', EAGLE on the Mamba group, and a prefix match unit smaller than the Mamba block size",
+      "new_in": "v0.31.0"
+    },
+    "log_level": {
+      "type": "choice",
+      "category": "monitoring",
+      "description": "Shortcut for --logging-config.log_level (vLLM 0.31.0+)",
+      "default": null,
+      "cli_flag": "--log-level",
+      "choices": [
+        "CRITICAL",
+        "ERROR",
+        "WARNING",
+        "INFO",
+        "DEBUG",
+        "NOTSET"
+      ],
+      "importance": "low",
+      "hint": "Overrides the log_level field inside --logging-config if both are specified",
+      "new_in": "v0.31.0"
+    },
+    "logging_config": {
+      "type": "string",
+      "category": "monitoring",
+      "description": "Logging configuration (JSON, vLLM 0.31.0+)",
+      "default": null,
+      "cli_flag": "--logging-config",
+      "importance": "low",
+      "hint": "JSON LoggingConfig (log_format, log_level, pylogging_config_file, ...); replaces deprecated --log-config-file",
+      "new_in": "v0.31.0"
+    },
+    "long_prefill_token_threshold_adaptive": {
+      "type": "boolean",
+      "category": "optimization",
+      "description": "Floor long prefill token threshold at a fair share of the token budget (vLLM 0.31.0+)",
+      "default": false,
+      "cli_flag": "--long-prefill-token-threshold-adaptive",
+      "importance": "low",
+      "hint": "Floors threshold at max_num_batched_tokens / (queued + running requests); only applies when long_prefill_token_threshold is nonzero",
+      "new_in": "v0.31.0"
+    },
+    "max_lora_cls_labels": {
+      "type": "integer",
+      "category": "lora",
+      "description": "Maximum output size for LoRA classification heads (vLLM 0.31.0+)",
+      "default": null,
+      "cli_flag": "--max-lora-cls-labels",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "hint": "Defaults to the base model classification head size",
+      "new_in": "v0.31.0"
+    },
+    "max_num_active_seqs": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Maximum number of requests the scheduler admits into RUNNING (vLLM 0.31.0+)",
+      "default": null,
+      "cli_flag": "--max-num-active-seqs",
+      "validation": {
+        "min": 1
+      },
+      "importance": "medium",
+      "hint": "Lowers only the RUNNING admission limit; must be <= max_num_seqs (which sizes the model runner buffers / CUDA graph capture)",
+      "new_in": "v0.31.0"
+    },
+    "sleep_preserve_parameter_names": {
+      "type": "list",
+      "category": "optimization",
+      "description": "Parameter-name globs to preserve across level-2 sleep (vLLM 0.31.0+)",
+      "cli_flag": "--sleep-preserve-parameter-names",
+      "importance": "low",
+      "hint": "Space-separated globs (nargs='+'); senders must omit these parameters, loaders must preserve their storage. Requires --enable-sleep-mode",
+      "new_in": "v0.31.0"
+    },
+    "swa_bounded_replay": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Keep sliding-window KV out of prefix caching and rebuild it after a prefix hit (vLLM 0.31.0+)",
+      "default": true,
+      "cli_flag": "--swa-bounded-replay",
+      "importance": "low",
+      "hint": "On by default for models that support it (e.g. DeepSeek-V4.1, except ROCm); requires model runner V2",
+      "new_in": "v0.31.0"
+    },
+    "custom_histogram_buckets": {
+      "type": "string",
+      "category": "monitoring",
+      "description": "Custom Prometheus histogram bucket boundaries (JSON, vLLM 0.32.0+)",
+      "default": null,
+      "cli_flag": "--custom-histogram-buckets",
+      "importance": "low",
+      "hint": "JSON mapping family key -> strictly increasing positive bounds; families: request_latency, time_to_first_token, inter_token_latency, iteration_tokens, request_params_n, request_num_preemptions, request_tokens, kv_cache_residency; e.g. '{\"request_latency\": [0.01, 0.05, 0.1, 0.5]}'; each extra bucket adds a time series per label set",
+      "new_in": "v0.32.0"
+    },
+    "enable_hc_sp": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Enable sequence parallelism for HyperConnection (HC) computation (vLLM 0.32.0+)",
+      "default": false,
+      "cli_flag": "--enable-hc-sp",
+      "importance": "low",
+      "hint": "Currently Qwen4Exp on CUDA with TP>1 and PP=1 (ignored when TP=1); does not change MoE parallelism; MoE SP may enable HC SP independently",
+      "new_in": "v0.32.0"
+    },
+    "enable_shm_tensor_arena": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Route large CPU tensors through a zero-copy shared-memory arena (vLLM 0.32.0+)",
+      "default": false,
+      "cli_flag": "--enable-shm-tensor-arena",
+      "importance": "low",
+      "hint": "Experimental; engine->worker broadcast for large CPU tensors (e.g. multimodal pixel_values); most beneficial for multimodal serving with large images + TP; active only when all queue readers are node-local; reserves slots in /dev/shm",
+      "new_in": "v0.32.0"
+    },
+    "sleep_mode_offload_cudagraph": {
+      "type": "boolean",
+      "category": "optimization",
+      "description": "Back up CUDA graph memory to CPU during sleep, restored in place on wake (vLLM 0.32.0+)",
+      "default": false,
+      "cli_flag": "--sleep-mode-offload-cudagraph",
+      "importance": "low",
+      "hint": "Takes effect together with --enable-sleep-mode, the cumem sleep backend and CUDA graphs",
+      "new_in": "v0.32.0"
+    },
+    "monokernel": {
+      "type": "boolean",
+      "category": "performance",
+      "description": "Run eligible decode layers on the model's MonoKernel persistent kernel (vLLM 0.33.0+)",
+      "default": false,
+      "cli_flag": "--monokernel",
+      "importance": "low",
+      "hint": "One launch per decoder layer; ROCm gains on DeepSeek-V4.1-Flash / MiniMax-M3 (vLLM #60731, #61082)",
+      "new_in": "v0.33.0"
+    },
+    "sleep_mode_backend": {
+      "type": "string",
+      "category": "optimization",
+      "description": "Mechanism used to free and restore GPU state for sleep mode (vLLM 0.33.0+)",
+      "default": "cumem",
+      "cli_flag": "--sleep-mode-backend",
+      "importance": "low",
+      "hint": "'cumem' uses built-in CuMemAllocator; CUDA checkpoint / CRIU / durable snapshot backends may be registered by plugins (vLLM #63138)",
+      "new_in": "v0.33.0"
+    },
+    "watchdog_config": {
+      "type": "string",
+      "category": "monitoring",
+      "description": "Stack-dump watchdog configuration (JSON, vLLM 0.33.0+)",
+      "default": null,
+      "cli_flag": "--watchdog-config",
+      "importance": "low",
+      "hint": "JSON {\"timeout\":300,\"check_interval\":10,\"dump_dir\":\"\"}; dumps stacks of stuck engine/worker threads; empty dump_dir disables (vLLM #55700)",
+      "new_in": "v0.33.0"
+    },
+    "reasoning_effort_map": {
+      "type": "string",
+      "category": "api",
+      "description": "Map reasoning effort levels to model-specific values (JSON, vLLM 0.33.0+)",
+      "default": null,
+      "cli_flag": "--reasoning-effort-map",
+      "importance": "low",
+      "hint": "JSON object, e.g. {\"low\":\"...\",\"medium\":\"...\",\"high\":\"...\"} (vLLM #61094)",
+      "new_in": "v0.33.0"
+    },
+    "cache_aware_admission_window": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Sliding window (in steps) within which requests are ordered by prefix-cache hit ratio when admitting (vLLM 0.34.0+)",
+      "default": 0,
+      "cli_flag": "--cache-aware-admission-window",
+      "validation": {
+        "min": 0
+      },
+      "importance": "low",
+      "hint": "Opt-in cache-aware admission ordering; 0 disables (vLLM 0.34.0+)",
+      "new_in": "v0.34.0"
+    },
+    "cache_aware_admission_threshold": {
+      "type": "float",
+      "category": "performance",
+      "description": "Prefix-cache hit-ratio threshold (0-1) above which a waiting request is admitted earlier inside the cache-aware admission window (vLLM 0.34.0+)",
+      "default": 0.5,
+      "cli_flag": "--cache-aware-admission-threshold",
+      "validation": {
+        "min": 0.0,
+        "max": 1.0
+      },
+      "importance": "low",
+      "hint": "Only takes effect when --cache-aware-admission-window > 0 (vLLM 0.34.0+)",
+      "new_in": "v0.34.0"
+    },
+    "max_num_inflight_kv_loads": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Maximum number of async KV-cache loads in flight; loads can start while the batch is full (vLLM 0.34.0+)",
+      "default": null,
+      "cli_flag": "--max-num-inflight-kv-loads",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "hint": "KV-connector throughput tuning; None keeps current behavior (vLLM 0.34.0+)",
+      "new_in": "v0.34.0"
+    },
+    "checkpoint_prepare_on_startup": {
+      "type": "boolean",
+      "category": "optimization",
+      "description": "Prepare the checkpoint/restore allocator at startup for CRIU + cuda-checkpoint flows (/checkpoint/prepare endpoints) (vLLM 0.34.0+)",
+      "default": false,
+      "cli_flag": "--checkpoint-prepare-on-startup",
+      "importance": "low",
+      "hint": "Requires --enable-sleep-mode (vLLM 0.34.0+)",
+      "new_in": "v0.34.0"
+    },
+    "enable_extensible_kv_cache": {
+      "type": "boolean",
+      "category": "optimization",
+      "description": "Size the KV cache from memory actually free after warmup instead of a fixed gpu_memory_utilization slice (vLLM 0.34.0+)",
+      "default": true,
+      "cli_flag": "--enable-extensible-kv-cache",
+      "importance": "high",
+      "hint": "On by default in vLLM 0.34.0; consider removing gpu_memory_utilization from profiles (vLLM 0.34.0+)",
+      "new_in": "v0.34.0"
+    },
+    "shuffle_safetensors_files": {
+      "type": "boolean",
+      "category": "model",
+      "description": "Shuffle safetensors shard read order to spread I/O across ranks during weight loading (vLLM 0.34.0+)",
+      "default": false,
+      "cli_flag": "--shuffle-safetensors-files",
+      "importance": "low",
+      "hint": "Helps large expert-parallel startup on shared storage (vLLM 0.34.0+)",
+      "new_in": "v0.34.0"
+    },
+    "async_scheduling_depth": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Number of steps the scheduler can look ahead when async scheduling is enabled",
+      "default": 2,
+      "cli_flag": "--async-scheduling-depth",
+      "validation": {
+        "min": 2
+      },
+      "importance": "medium",
+      "hint": "Requires --async-scheduling. Higher values pipeline deeper; vLLM enforces >=2",
+      "new_in": "v0.35.0"
+    },
+    "data_parallel_coordinator_startup_timeout_seconds": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Seconds the frontend waits for the DP coordinator to report its ZMQ socket addresses at startup",
+      "default": 120,
+      "cli_flag": "--data-parallel-coordinator-startup-timeout-seconds",
+      "validation": {
+        "min": 1,
+        "max": 2147483
+      },
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "dbo_schedule": {
+      "type": "choice",
+      "category": "parallelism",
+      "description": "DBO (dual batch overlap) schedule strategy",
+      "default": null,
+      "cli_flag": "--dbo-schedule",
+      "choices": [
+        "dispatch-combine-overlap",
+        "all-reduce-overlap"
+      ],
+      "importance": "low",
+      "hint": "all-reduce-overlap requires tensor parallelism on one node; validation errors otherwise",
+      "new_in": "v0.35.0"
+    },
+    "ec_events_config": {
+      "type": "string",
+      "category": "monitoring",
+      "description": "Encoder cache (EC) event publishing config as JSON (enable_ec_cache_events, endpoint tcp://*:6558, zmq publisher fields)",
+      "default": null,
+      "cli_flag": "--ec-events-config",
+      "importance": "low",
+      "hint": "Track which multimodal inputs are in the encoder cache; ports offset by DP rank like KV events",
+      "new_in": "v0.35.0"
+    },
+    "enable_lora_embedding_modules": {
+      "type": "boolean",
+      "category": "lora",
+      "description": "Allow LoRA adapters on embedding and lm_head modules",
+      "default": false,
+      "cli_flag": "--enable-lora-embedding-modules",
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "encoder_cache_size": {
+      "type": "integer",
+      "category": "optimization",
+      "description": "Encoder cache size in bytes; None lets vLLM size it automatically",
+      "default": null,
+      "cli_flag": "--encoder-cache-size",
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "lora_split_k_reduction": {
+      "type": "choice",
+      "category": "lora",
+      "description": "Split-K reduction strategy for LoRA kernels",
+      "default": "atomic",
+      "cli_flag": "--lora-split-k-reduction",
+      "choices": [
+        "atomic",
+        "kernel"
+      ],
+      "importance": "low",
+      "hint": "'kernel' gives batch invariance (vLLM #70197)",
+      "new_in": "v0.35.0"
+    },
+    "mamba_prefill_backend": {
+      "type": "choice",
+      "category": "performance",
+      "description": "Backend for Mamba SSU (selective state update) prefill",
+      "default": "triton",
+      "cli_flag": "--mamba-prefill-backend",
+      "choices": [
+        "triton",
+        "flashinfer",
+        "cpu"
+      ],
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "masked_token_ids": {
+      "type": "list",
+      "category": "advanced",
+      "description": "Token IDs to mask during decoding (JSON list or comma-separated)",
+      "default": null,
+      "cli_flag": "--masked-token-ids",
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "max_async_kv_loads_per_step": {
+      "type": "integer",
+      "category": "performance",
+      "description": "Maximum asynchronous KV loads admitted per scheduler step",
+      "default": null,
+      "cli_flag": "--max-async-kv-loads-per-step",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "max_expert_lora_rank": {
+      "type": "integer",
+      "category": "lora",
+      "description": "Separate LoRA rank cap for routed MoE expert slots",
+      "default": null,
+      "cli_flag": "--max-expert-lora-rank",
+      "validation": {
+        "min": 1
+      },
+      "importance": "low",
+      "hint": "vLLM #70286: expert slots can use a different rank budget than shared adapters",
+      "new_in": "v0.35.0"
+    },
+    "mm_shm_cache_buffer_name": {
+      "type": "string",
+      "category": "api",
+      "description": "Shared-memory buffer name for the multimodal shm cache (default derived per deployment)",
+      "default": null,
+      "cli_flag": "--mm-shm-cache-buffer-name",
+      "importance": "low",
+      "new_in": "v0.35.0"
+    },
+    "pp_microbatch_min_tokens": {
+      "type": "integer",
+      "category": "parallelism",
+      "description": "Minimum tokens per PP microbatch when splitting batches across pipeline stages",
+      "default": 4096,
+      "cli_flag": "--pp-microbatch-min-tokens",
+      "validation": {
+        "min": 0
+      },
+      "importance": "low",
+      "hint": "vLLM #68614 PP microbatch balancing",
+      "new_in": "v0.35.0"
+    }
+  },
+  "vllm_versions_supported": [
+    "0.20.0",
+    "0.20.1",
+    "0.20.2",
+    "0.21.0",
+    "0.22.0",
+    "0.22.1",
+    "0.23.0",
+    "0.24.0",
+    "0.25.0",
+    "0.26.0",
+    "0.27.0",
+    "0.27.1",
+    "0.28.0",
+    "0.29.0",
+    "0.30.0",
+    "0.31.0",
+    "0.32.0",
+    "0.33.0",
+    "0.34.0",
+    "0.35.0"
+  ],
+  "last_synced_version": "v0.35.0",
+  "deprecated_count": 120,
+  "new_in_v022_count": 52,
+  "new_in_v024_count": 60,
+  "new_in_v025_count": 14,
+  "new_in_v028_count": 20,
+  "new_in_v029_count": 8,
+  "new_in_v030_count": 9,
+  "new_in_v031_count": 9,
+  "new_in_v032_count": 4,
+  "new_in_v033_count": 4,
+  "new_in_v034_count": 6,
+  "new_in_v035_count": 13
+}

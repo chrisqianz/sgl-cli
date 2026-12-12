@@ -1,0 +1,28 @@
+# 构建与打包产物
+build/
+dist/
+*.egg-info/
+
+# 虚拟环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright_cache/
+
+# 覆盖率与本地噪声
+.coverage
+.coverage.*
+htmlcov/
+.DS_Store
+*.log
+
+# 本地跑出来的东西（配置目录在 ~/.config/sgl-cli，不该出现在仓库里）
+/config/
+profiles.json
+usage_history.json
+recent_models.json
+recipes_cache.json

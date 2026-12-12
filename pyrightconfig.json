@@ -1,0 +1,14 @@
+{
+  "name": "sgl-cli",
+  "include": ["src", "tests"],
+  "exclude": ["**/__pycache__", ".venv", "release"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic",
+  "reportMissingTypeStubs": false,
+  "reportMissingImports": "warning",
+  "reportPrivateUsage": false,
+  "defineConstant": { "DEBUG": true },
+  "executionEnvironments": [{ "root": "src", "extraPaths": ["src"] }]
+}
