@@ -1,5 +1,10 @@
 # sgl-cli
 
+[![CI](https://github.com/chrisqianz/sgl-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/chrisqianz/sgl-cli/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/chrisqianz/sgl-cli)](https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.0)
+[![License](https://img.shields.io/github/license/chrisqianz/sgl-cli)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.13-blue)](https://pypi.org/project/sgl-cli/)
+
 SGLang 推理服务的终端控制台：**服务生命周期管理** + **多窗口实时观测**（告警 / 会话 / 并发 / 吞吐 / KV Cache / GPU / 调度器 / 延迟 / 日志）。
 
 - 一个命令起服务、停服务、看日志，不用记 `python -m sglang.launch_server` 的一长串参数
