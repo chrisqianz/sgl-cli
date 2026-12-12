@@ -92,7 +92,7 @@ PyPI 上 `sgl-cli` 这个名字当前没被占用。要发的话两条路：
   4. 在 Settings → Secrets and variables → Actions → **Variables** 新建
      `PYPI_PUBLISH` = `true`。
   下次推 `v*` 标签时 `pypi` job 就会跑（`if: vars.PYPI_PUBLISH == 'true'`，
-  默认没这个变量 = 不发）。正式发之前先把 PyPI 换成 TestPyPI 跑一遗：
+  默认没这个变量 = 不发）。正式发之前先把 PyPI 换成 TestPyPI 跑一遍：
   把 workflow 里 `pypa/gh-action-pypi-publish` 加一行
   `with: { repository-url: https://test.pypi.org/legacy/ }`，验证完再删。
 - **API token**：PyPI 建 token 存成仓库 secret `PYPI_TOKEN`，把 `pypi` job 里的
