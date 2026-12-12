@@ -69,6 +69,9 @@ jobs:
         timeout-minutes: 5
         env:
           TERM: xterm-256color
+          # 这个脚本默认用项目自己的 .venv（本地开发时就是它），CI 上没有 .venv，
+          # 指到 setup-python 负的那个解释器；它只认绝对路径，不认裸 `python`。
+          SGL_CLI_PYTHON: ${{ env.pythonLocation }}/bin/python
 
   # 从 sdist 装一遍再跑测试：抓的是「打包漏文件」这一类问题
   # （conftest.py、scripts/ 里的门禁脚本以前就漏过）。
@@ -86,10 +89,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install build
       - name: 构建
-        run: python -m build
+        run: |
+          python -m build
+          ls -l dist/
       - name: 装 sdist（带 dev extra）并解包跑测试
         run: |
-          pip install "dist/sgl_cli-"*.tar.gz[dev]
-          tar -xzf dist/sgl_cli-*.tar.gz -C /tmp
+          # 必须先进变量再拼 [dev]：直接写 "dist/*.tar.gz[dev]"，bash 会把
+          # [dev] 当成字符类去 glob，匹不上就把整串当字面量传给 pip。
+          sdist="$(ls dist/*.tar.gz | head -1)"
+          pip install "${sdist}[dev]"
+          tar -xzf "$sdist" -C /tmp
           cd /tmp/sgl_cli-*
           python -m pytest
