@@ -12,8 +12,6 @@ SGLang 推理服务的终端控制台：**服务生命周期管理** + **多窗�
 - 模型参数表从本机 `sglang --help` 同步，`--set` 时做类型转换与拼写纠错
 - 中文 / 英文界面，`--json` 纯机器输出，适合脚本和 CI
 
-反馈与问题：**https://github.com/chrisqianz/sgl-cli/issues**
-
 ---
 
 ## 安装
@@ -395,6 +393,6 @@ src/sgl_cli/
 └── i18n/           # 中英文案
 ```
 
-## 许可与反馈
+## 许可
 
-MIT。问题、建议、想加的窗口，提到 **https://github.com/chrisqianz/sgl-cli/issues**，附上 `sgl-cli.log` 和 `sgl system info` 的输出最有用于定位。
+MIT。
