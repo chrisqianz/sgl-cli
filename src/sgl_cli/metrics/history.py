@@ -80,13 +80,15 @@ class RingSeries:
         """最近 ``seconds`` 秒内的点。"""
         cutoff = time.time() - seconds
         with self._lock:
-            return [v for v, s in zip(self._values, self._stamps) if s >= cutoff]
+            return [v for v, s in zip(self._values, self._stamps, strict=False) if s >= cutoff]
 
     def rate(self, span: float = 10.0) -> float | None:
         """最近 ``span`` 秒的平均每秒增量（计数器差分）。"""
         cutoff = time.time() - span
         with self._lock:
-            points = [(s, v) for v, s in zip(self._values, self._stamps) if s >= cutoff]
+            points = [
+                (s, v) for v, s in zip(self._values, self._stamps, strict=False) if s >= cutoff
+            ]
         if len(points) < 2:
             return None
         (t0, v0), (t1, v1) = points[0], points[-1]

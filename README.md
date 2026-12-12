@@ -14,14 +14,15 @@ SGLang 推理服务的终端控制台：**服务生命周期管理** + **多窗�
 ## 安装
 
 ```bash
-pip install sgl-cli           # 或从源码
-git clone https://github.com/chrisqian/sgl-cli && cd sgl-cli
-pip install -e ".[dev]"
+git clone https://github.com/chrisqianz/sgl-cli && cd sgl-cli
+python -m venv .venv && source .venv/bin/activate
+pip install "."               # 只跑不改代码；改代码用 pip install -e ".[dev]"
 ```
 
-装完有两个等价命令：`sgl` 与 `sgl-cli`。
+装完有两个等价命令：`sgl` 与 `sgl-cli`。PyPI 上发布之后可以直接
+`pip install sgl-cli`（发布流程见 `RELEASE.md`，版本记录见 `CHANGELOG.md`）。
 
-要求 Python ≥ 3.9（当前测试环境 Python 3.15），依赖 `rich` / `inquirer` / `httpx` / `PyYAML` / `psutil`。
+要求 Python ≥ 3.10（3.10、3.12、3.15 实测通过），依赖 `rich` / `inquirer` / `httpx` / `PyYAML` / `psutil`。
 被管理的机器上需要可运行的 `sglang`（`sgl system doctor` 会替你检查）。
 
 ## 快速开始
@@ -356,11 +357,11 @@ sgl dashboard --once 30000          # 渲染一帧就退出，适合 CI 冒烟
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-pytest                       # 711 个测试
+pytest                       # 734 个测试（Python 3.10 上从 sdist 跑同样全绿）
 ruff check src tests scripts # 静态检查（`third_party/` 是参考用的上游副本，不在门禁里）
 python scripts/smoke_dashboard.py   # 逐个窗口渲染冒烟（含崩溃视图）
 python scripts/check_menu_pty.py    # 真 pty 驱一遍主页面 + 主菜单（中英各一轮）
-python scripts/audit_locales.py     # 中英文案键与占位符对齐（428 条在用，0 缺失）
+python scripts/audit_locales.py     # 中英文案键与占位符对齐（两边缺 0）
 python scripts/audit_placeholders.py --strict  # 每个 t() 调用点传的参填得进文案
 python scripts/audit_hardcoded.py   # UI 文案里不许残留中文字面量（当前 0 处）
 ```
@@ -371,6 +372,8 @@ python scripts/audit_hardcoded.py   # UI 文案里不许残留中文字面量（
 把命令弄崩），于是少传一个参只会把 `{error}` 打上屏、测试全绗。开发时想要当场炸，
 导出 `SGL_CLI_STRICT_I18N=1` 再跑。
 新增界面文案用 `scripts/add_*_keys.py` 的形状往语言包里补，不要手改 JSON。
+
+发版（版本号、打包、标签、PyPI）见 `RELEASE.md`，历史版本见 `CHANGELOG.md`。
 
 目录结构：
 

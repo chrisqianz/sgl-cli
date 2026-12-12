@@ -1,0 +1,8 @@
+# sdist 里带上开发门禁脚本与文档：tests/test_audit_hardcoded.py、
+# tests/test_i18n_placeholders.py 是按文件路径加载 scripts/ 里那两个门禁的，
+# 从 tar 包跑测试（发行版 QA 的常规做法）时不能整块缺失。
+include README.md LICENSE CHANGELOG.md RELEASE.md DESIGN.md GAPS.md VERIFY_QWEN4.md
+graft scripts
+graft tests
+global-exclude __pycache__
+global-exclude *.py[cod]

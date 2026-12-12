@@ -17,6 +17,12 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "audit_placeholders.py"
 
+# sdist 可以不带 scripts/（那是开发用的门禁）。从 tar 包跑测试时整模块跳过，
+# 而不是让 importlib 抛一个看不懂的 FileNotFoundError。
+pytestmark = pytest.mark.skipif(
+    not SCRIPT.exists(), reason="scripts/ 未随包分发（开发门禁脚本只在仓库里有）"
+)
+
 FIXTURE = '''"""fixture。"""
 
 

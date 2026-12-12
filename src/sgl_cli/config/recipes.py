@@ -358,7 +358,7 @@ def distinguish_names(cells: Sequence[DeploymentCell], profiles: list[Profile]) 
     用户看到的是「三格只回来一条」，而且没有任何报错。用策略名区分。
     """
     used: list[str] = []
-    for cell, profile in zip(cells, profiles):
+    for cell, profile in zip(cells, profiles, strict=False):  # 目录缺项就少配一个，别炸导入屏
         name = profile.name
         if name in used:
             suffix = _slug(cell.dims.get("strategy") or cell.dims.get("quant") or "")

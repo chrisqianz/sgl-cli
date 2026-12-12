@@ -1,5 +1,7 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+# license = "MIT"（SPDX 字符串）与 license-files 是 PEP 639，setuptools 77 才支持；
+# 写 >=68 的话，别人在旧 setuptools 环境里 `pip install .` 会报看不懂的字段错误。
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +9,7 @@ name = "sgl-cli"
 dynamic = ["version"]
 description = "SGLang 推理服务的终端控制台：服务生命周期管理 + 多窗口实时观测（会话/并发/性能/KV Cache/GPU/日志）"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Chris Qian" }]
@@ -18,7 +20,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: System Administrators",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -40,10 +41,12 @@ dev = ["pytest>=7.4.0", "pytest-cov>=4.1.0", "respx>=0.20.0", "ruff>=0.1.0"]
 clipboard = ["pyperclip>=1.8.0"]
 
 [project.urls]
-Homepage = "https://github.com/sgl-project/sglang"
+Homepage = "https://github.com/chrisqianz/sgl-cli"
 Documentation = "https://docs.sglang.ai"
 Repository = "https://github.com/chrisqianz/sgl-cli"
 Issues = "https://github.com/chrisqianz/sgl-cli/issues"
+Changelog = "https://github.com/chrisqianz/sgl-cli/blob/main/CHANGELOG.md"
+"Upstream sglang" = "https://github.com/sgl-project/sglang"
 
 [project.scripts]
 sgl = "sgl_cli.__main__:main"
@@ -63,7 +66,7 @@ sgl_cli = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py310"
 # third_party/ 是给参数表对齐用的上游代码副本、build/ 是打包产物，
 # 两者都不是本项目要维护的代码；不收进门禁的话 `ruff check .` 会喷几千行噪声。
 # DESIGN.md 里的代码块是给人看的设计示意图，不需要格式化器碰。

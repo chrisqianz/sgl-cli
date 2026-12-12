@@ -307,7 +307,7 @@ class DashboardApp:
             max(3 * len(rows), height - chrome),
         )
         body: list[Any] = []
-        for row, row_h in zip(rows, heights):
+        for row, row_h in zip(rows, heights, strict=False):  # 布局少一项时少画一行，不抛
             table = Table.grid(padding=(0, 1), collapse_padding=False)
             # 列宽自己算、显式钉死：交给 Table 按 ratio 分配时，它会先满足
             # “内容想要多宽”——空态下告警的长句会把整排顶出屏幕（延迟面板
@@ -316,7 +316,7 @@ class DashboardApp:
             for col_w in widths:
                 table.add_column(width=col_w + 4)  # +4 = 边框 2 + 内边距 2
             rendered = []
-            for cell, col_w in zip(row, widths):
+            for cell, col_w in zip(row, widths, strict=False):  # 同上
                 spec = self.registry.must_get(cell.pane_id)
                 focused = self.focus.is_focused(spec.id)
                 # pane 拿到的宽高就是它真正能用的格子：日志按行预算出、

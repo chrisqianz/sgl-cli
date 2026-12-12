@@ -87,7 +87,8 @@ def test_main_menu_lists_every_item_without_server(monkeypatch: pytest.MonkeyPat
     def fake_prompt(key: str, message: str, choices: Any, **_kw: Any) -> str:
         seen["key"] = key
         seen["choices"] = list(choices)
-        return t(dict(zip([a for a, _k in menu._MENU_ITEMS], choices))["quit"])
+
+        return t(dict(zip([a for a, _k in menu._MENU_ITEMS], choices, strict=True))["quit"])
 
     monkeypatch.setattr(menu, "unified_prompt", fake_prompt)
     monkeypatch.setattr(menu, "_running_servers", lambda: [])

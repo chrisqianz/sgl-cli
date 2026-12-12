@@ -1,0 +1,42 @@
+version: 2
+updates:
+  # workflow 里的 action 都钉到完整 commit SHA（防供应链投毒），
+  # 靠这个机器人负责提 PR 升版，不必手工改 SHA。
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # 新版本刚发就拉进来风险最高（投毒/拼写 squat 常盯着发布头几小时）：
+    # 先押几天再开 PR。
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+      semver-major-days: 14
+      semver-minor-days: 7
+    groups:
+      runtime:
+        patterns:
+          - "rich"
+          - "inquirer"
+          - "httpx"
+          - "PyYAML"
+          - "psutil"
+      dev:
+        patterns:
+          - "pytest"
+          - "pytest-cov"
+          - "respx"
+          - "ruff"
