@@ -130,7 +130,7 @@ class EnvironmentProber:
         report.checks.append(self._sglang_check(report.sglang))
         report.checks.append(self._gpu_check(report.gpu))
         report.checks.append(self._schema_check())
-        report.checks.append(self._python_check(report.python))
+        report.checks.append(self._python_check(report.python, report.sglang))
         report.checks.append(self._config_check(report.config))
         return report
 
@@ -202,6 +202,13 @@ class EnvironmentProber:
             info[f"has_{module}"] = _module_available(module)
         if info.get("has_torch"):
             info["cuda_available"] = _torch_cuda_available()
+            # 只读包元数据，不 import torch：doctor 要快，import torch 数秒。
+            try:
+                from importlib.metadata import version as _pkg_version
+
+                info["torch_version"] = _pkg_version("torch")
+            except Exception:  # noqa: BLE001 - 元数据缺失就当不知道版本
+                pass
         return info
 
     @staticmethod
@@ -311,7 +318,7 @@ class EnvironmentProber:
         )
 
     @staticmethod
-    def _python_check(python: dict[str, Any]) -> Check:
+    def _python_check(python: dict[str, Any], sglang: dict[str, Any] | None = None) -> Check:
         minor = python.get("version", "0.0").split(".")
         try:
             supported = int(minor[0]) >= 3 and int(minor[1]) >= 9
@@ -333,6 +340,23 @@ class EnvironmentProber:
                 t("doctor.torch_missing_hint"),
                 severity="warn",
             )
+        # sglang 1.0.1 强制 PyTorch 2.15 + CUDA 13.4：torch 老版本只报 warn，
+        # 不判失败 —— 本机没装 sglang 或装的是旧版时这条不该出现。
+        sglang_version = _version_tuple((sglang or {}).get("version"))
+        torch_version = _version_tuple(python.get("torch_version"))
+        if (
+            sglang_version is not None
+            and sglang_version >= (1, 0, 1)
+            and torch_version is not None
+            and torch_version < (2, 15)
+        ):
+            return Check(
+                "python",
+                True,
+                detail + t("doctor.torch_too_old", version=python["torch_version"]),
+                t("doctor.torch_too_old_hint"),
+                severity="warn",
+            )
         return Check("python", True, detail)
 
     @staticmethod
@@ -350,6 +374,24 @@ class EnvironmentProber:
 
 
 # ---- 模块级辅助 ----
+
+
+def _version_tuple(raw: Any) -> tuple[int, ...] | None:
+    """``'2.15.0+cu134'`` → ``(2, 15, 0)``；读不出的版本给 ``None``（不猜）。"""
+    if not raw:
+        return None
+    parts: list[int] = []
+    for piece in str(raw).split("."):
+        # 只取前导数字："0+cu134" 是 0，不是 134
+        digits = ""
+        for ch in piece:
+            if not ch.isdigit():
+                break
+            digits += ch
+        if not digits:
+            break
+        parts.append(int(digits))
+    return tuple(parts) if parts else None
 
 
 def _module_available(name: str) -> bool:

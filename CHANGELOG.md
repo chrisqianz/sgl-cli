@@ -10,6 +10,33 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-24
+
+随包参数表跟上 sglang 1.0.1（2026-12-22 发布）。本机装了 sglang 时
+`sgl schema sync` 仍是权威来源；没装时兜底表不再误导。
+
+### 新增
+
+- **sglang 1.0.1 参数**：`--max-host-loras` / `--max-device-loras` /
+  `--device-lora-eviction-policy`、`--dense-dwdp-size`、
+  `--shared-experts-tp-size`、`--enable-priority-scheduling`、
+  `--admin-api-key`、`--allow-private-media-hosts`、`--training-free-loop`、
+  `--flashinfer-allreduce-fusion-backend`（随包表 45 → 55 条）。
+- **弃用改名自动转新名**：`--max-loaded-loras`、`--max-loras-per-batch`、
+  `--lora-eviction-policy`、`--kda-dwdp-size` 照老写法写也会编译成新名；
+  `--enable-shared-experts-attn-tp` 是布尔开关、新名要整数，只提示不自动改写。
+- **doctor 提示 torch 版本**：sglang ≥ 1.0.1 强制 PyTorch 2.15 / CUDA 13.4，
+  torch 太旧时 `sgl system doctor` 报 warn 并给出 cu134 索引的升级命令。
+
+### 修复
+
+- `--schedule-policy`：去掉 1.0.1 已删的 `priority` / `dfs` / `weight`，
+  补 `dfs-weight` / `lof` / `routing-key` / `hrrn` /
+  `shortest-prefill-first` / `uniboost`，默认值改为上游的 `fcfs`。
+- `--quantization` 补 `nvfp4_online` / `modelopt_fp8` / `modelopt_mixed` /
+  `mxfp8` / `mxfp4` / `quark`；`--load-format` 补 `expert_pack`；
+  `--kv-cache-dtype` 补 `nvfp4`。
+
 ## [0.1.1] - 2026-12-12
 
 修一个会让服务「起了但永远不算起来」的启动故障。
@@ -69,6 +96,7 @@
 - 版本探测依赖能读到 sglang 包元数据或 `sglang version`；两者都拿不到时显示未知，
   不会把 `usage:` 之类的输出当版本号。
 
-[Unreleased]: https://github.com/chrisqianz/sgl-cli/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/chrisqianz/sgl-cli/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.2
 [0.1.1]: https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.1
 [0.1.0]: https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.0

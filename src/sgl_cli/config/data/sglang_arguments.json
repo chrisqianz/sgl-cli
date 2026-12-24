@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-10T00:00:00+00:00",
-  "sglang_version": "bundled-baseline",
-  "source": "bundled baseline (run `sgl sync` against an installed sglang)",
+  "generated_at": "2026-12-24T10:10:29+08:00",
+  "sglang_version": "1.0.1",
+  "source": "bundled baseline for sglang 1.0.1 (run `sgl sync` against an installed sglang)",
   "arguments": {
     "--model-path": {
       "flags": [
@@ -125,7 +125,8 @@
         "bitsandbytes",
         "dummy",
         "remote",
-        "sharded_state"
+        "sharded_state",
+        "expert_pack"
       ],
       "ui": "select"
     },
@@ -392,17 +393,20 @@
       "type": "str",
       "group": "schedule",
       "priority": 34,
-      "help": "Waiting-queue scheduling policy.",
+      "help": "Waiting-queue scheduling policy (sglang 1.0.1 removed the 'priority' choice; use --enable-priority-scheduling with fcfs/lof/lpm/shortest-prefill-first).",
       "dangerous": false,
       "requires_restart": true,
-      "default": "lpm",
+      "default": "fcfs",
       "choices": [
         "lpm",
         "random",
         "fcfs",
-        "dfs",
-        "weight",
-        "priority"
+        "dfs-weight",
+        "lof",
+        "routing-key",
+        "hrrn",
+        "shortest-prefill-first",
+        "uniboost"
       ],
       "ui": "select"
     },
@@ -469,6 +473,12 @@
         "gguf",
         "modelopt",
         "modelopt_fp4",
+        "modelopt_fp8",
+        "modelopt_mixed",
+        "nvfp4_online",
+        "mxfp8",
+        "mxfp4",
+        "quark",
         "w8a8_int8",
         "w8a8_fp8",
         "machine_error"
@@ -490,7 +500,8 @@
       "choices": [
         "auto",
         "fp8_e5m2",
-        "fp8_e4m3"
+        "fp8_e4m3",
+        "nvfp4"
       ],
       "ui": "select"
     },
@@ -686,6 +697,150 @@
       "requires_restart": true,
       "default": false,
       "ui": "toggle"
+    },
+    "--max-host-loras": {
+      "flags": [
+        "--max-host-loras"
+      ],
+      "cli_flag": "--max-host-loras",
+      "type": "int",
+      "group": "lora",
+      "priority": 46,
+      "help": "Host-tier LoRA adapter pool size (renamed from --max-loaded-loras in sglang 1.0.1).",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "number"
+    },
+    "--max-device-loras": {
+      "flags": [
+        "--max-device-loras"
+      ],
+      "cli_flag": "--max-device-loras",
+      "type": "int",
+      "group": "lora",
+      "priority": 47,
+      "help": "GPU LoRA pool size in adapter slots, base model included (renamed from --max-loras-per-batch in sglang 1.0.1).",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": 8,
+      "ui": "number"
+    },
+    "--device-lora-eviction-policy": {
+      "flags": [
+        "--device-lora-eviction-policy"
+      ],
+      "cli_flag": "--device-lora-eviction-policy",
+      "type": "str",
+      "group": "lora",
+      "priority": 48,
+      "help": "Eviction policy of the GPU LoRA pool (renamed from --lora-eviction-policy in sglang 1.0.1).",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": "lru",
+      "choices": [
+        "lru",
+        "fifo"
+      ],
+      "ui": "select"
+    },
+    "--dense-dwdp-size": {
+      "flags": [
+        "--dense-dwdp-size"
+      ],
+      "cli_flag": "--dense-dwdp-size",
+      "type": "int",
+      "group": "parallel",
+      "priority": 49,
+      "help": "Dense DWDP size (renamed from --kda-dwdp-size in sglang 1.0.1).",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "number"
+    },
+    "--shared-experts-tp-size": {
+      "flags": [
+        "--shared-experts-tp-size"
+      ],
+      "cli_flag": "--shared-experts-tp-size",
+      "type": "int",
+      "group": "parallel",
+      "priority": 50,
+      "help": "Shared-expert TP size for Kimi-K3 with expert parallelism (replaces the deprecated --enable-shared-experts-attn-tp).",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "number"
+    },
+    "--enable-priority-scheduling": {
+      "flags": [
+        "--enable-priority-scheduling"
+      ],
+      "cli_flag": "--enable-priority-scheduling",
+      "type": "bool",
+      "group": "schedule",
+      "priority": 51,
+      "help": "Enable priority scheduling (replaces the removed 'priority' --schedule-policy choice).",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--admin-api-key": {
+      "flags": [
+        "--admin-api-key"
+      ],
+      "cli_flag": "--admin-api-key",
+      "type": "str",
+      "group": "serving",
+      "priority": 52,
+      "help": "Admin API key for management endpoints (diffusion control routes are rejected without it).",
+      "dangerous": true,
+      "requires_restart": true,
+      "ui": "input"
+    },
+    "--allow-private-media-hosts": {
+      "flags": [
+        "--allow-private-media-hosts"
+      ],
+      "cli_flag": "--allow-private-media-hosts",
+      "type": "bool",
+      "group": "serving",
+      "priority": 53,
+      "help": "Allow media URLs on private/loopback/link-local hosts (blocked by default in sglang 1.0.1).",
+      "dangerous": false,
+      "requires_restart": true,
+      "default": false,
+      "ui": "toggle"
+    },
+    "--training-free-loop": {
+      "flags": [
+        "--training-free-loop"
+      ],
+      "cli_flag": "--training-free-loop",
+      "type": "str",
+      "group": "model",
+      "priority": 54,
+      "help": "Training-free loop JSON object ({\"start\":…, \"end\":…, \"k\":…}) for supported models.",
+      "dangerous": false,
+      "requires_restart": true,
+      "ui": "textarea"
+    },
+    "--flashinfer-allreduce-fusion-backend": {
+      "flags": [
+        "--flashinfer-allreduce-fusion-backend"
+      ],
+      "cli_flag": "--flashinfer-allreduce-fusion-backend",
+      "type": "str",
+      "group": "perf",
+      "priority": 55,
+      "help": "FlashInfer AllReduce Fusion backend (auto/trtllm/mnnvl/cutedsl); off by default on Hopper in sglang 1.0.1.",
+      "dangerous": false,
+      "requires_restart": true,
+      "choices": [
+        "auto",
+        "trtllm",
+        "mnnvl",
+        "cutedsl"
+      ],
+      "ui": "select"
     }
   }
 }

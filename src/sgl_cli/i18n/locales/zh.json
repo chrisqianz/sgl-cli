@@ -264,7 +264,9 @@
     "sglang_hint": "pip install 'sglang[all]'  或  sgl config set sglang.binary /path/to/sglang",
     "sglang_manual": "按配置",
     "torch_missing": " · torch 未安装",
-    "torch_missing_hint": "pip install torch（GPU 版按官网选 cu 版本）"
+    "torch_missing_hint": "pip install torch（GPU 版按官网选 cu 版本）",
+    "torch_too_old": " · torch {version} 太旧（sglang ≥ 1.0.1 需要 torch ≥ 2.15 / CUDA 13.4）",
+    "torch_too_old_hint": "uv pip install --prerelease=allow --extra-index-url https://download.pytorch.org/whl/cu134 'torch>=2.15'"
   },
   "error": {
     "aborted": "已取消。",

@@ -1,7 +1,7 @@
 # sgl-cli
 
 [![CI](https://github.com/chrisqianz/sgl-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/chrisqianz/sgl-cli/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/chrisqianz/sgl-cli)](https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.0)
+[![Release](https://img.shields.io/github/v/release/chrisqianz/sgl-cli)](https://github.com/chrisqianz/sgl-cli/releases/latest)
 [![License](https://img.shields.io/github/license/chrisqianz/sgl-cli)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.13-blue)](https://pypi.org/project/sgl-cli/)
 

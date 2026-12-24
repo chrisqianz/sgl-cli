@@ -3,7 +3,7 @@
 维护者：Chris Qian · 仓库：https://github.com/chrisqianz/sgl-cli
 """
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 __author__ = "Chris Qian"
 __repository__ = "https://github.com/chrisqianz/sgl-cli"
 

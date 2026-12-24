@@ -52,6 +52,24 @@ _SHORT_FORMS = {
     "--ep": "--ep-size",
 }
 
+#: sglang 1.0.1 把几个参数改了名（旧名仍被接受，但只会带警告）。值语义不变的
+#: 改名登记成别名：用户照老文档/老配置写旧名时，编译 argv 直接出新名，
+#: ``unknown_arguments`` 也不误判。只在新名确实在表里时登记 —— 同步自老版本
+#: sglang 的表里旧名才是主名，新名不在表里就别凭空造一个。
+_DEPRECATED_FORMS = {
+    "--kda-dwdp-size": "--dense-dwdp-size",
+    "--max-loaded-loras": "--max-host-loras",
+    "--max-loras-per-batch": "--max-device-loras",
+    "--lora-eviction-policy": "--device-lora-eviction-policy",
+}
+
+#: 弃用但**值语义变了**的写法，只给建议、不做别名解析：
+#: ``--enable-shared-experts-attn-tp`` 是布尔开关，新名 ``--shared-experts-tp-size``
+#: 要一个整数，自动改写等于替用户编值。让未知参数门禁提示一句，改法由人定。
+_DEPRECATED_SUGGEST = {
+    "--enable-shared-experts-attn-tp": "--shared-experts-tp-size",
+}
+
 
 @dataclass(slots=True)
 class ArgumentInfo:
@@ -177,6 +195,11 @@ class SchemaManager:
         for short, canonical in _SHORT_FORMS.items():
             if canonical in self._arguments:
                 aliases.setdefault(short, canonical)
+        # 1.0.1 改名：旧名 → 新名（值语义不变）。同步自老版本时旧名已是主名，
+        # setdefault 保留主名登记，不覆盖。
+        for old, canonical in _DEPRECATED_FORMS.items():
+            if canonical in self._arguments:
+                aliases.setdefault(old, canonical)
         self._aliases = aliases
         if not self._arguments:
             logger.warning("argument table empty; custom config degrades to free-form input")
@@ -294,11 +317,16 @@ class SchemaManager:
         ``unrecognized arguments`` 提前变成一句能照做的提示：
 
         1. 官方文档/老版本里的简写表（``--tp`` → ``--tp-size``）；
-        2. 与参数表（含别名）做编辑距离相似度。
+        2. 1.0.1 弃用写法（``--enable-shared-experts-attn-tp`` →
+           ``--shared-experts-tp-size``，只建议不自动改写）；
+        3. 与参数表（含别名）做编辑距离相似度。
         """
         self._ensure_loaded()
         assert self._arguments is not None
         key = normalize_flag(flag)
+        guess = _DEPRECATED_SUGGEST.get(key)
+        if guess and guess in self._arguments:
+            return guess
         guess = _SHORT_FORMS.get(key)
         if guess:
             primary = self._aliases.get(guess)
