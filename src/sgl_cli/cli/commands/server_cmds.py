@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -145,7 +146,7 @@ def _record_usage(
 
 
 def _serve_started(
-    manager: ServerManager,
+    manager: Any,
     args: argparse.Namespace,
     profile: Any,
     model: str,
@@ -166,6 +167,12 @@ def _serve_started(
             wait_ready=not background,
             on_progress=(None if is_json_mode() else _progress),
         )
+    except KeyboardInterrupt:
+        # 子进程用 start_new_session=True 独立成组，终端 Ctrl-C 只打到
+        # sgl-cli 本身 —— 服务进程不会跟着死。以前直接 130 退出，进程
+        # 静默留在后台。这里必须明说：保持后台还是强制中止。
+        _record_usage(config, profile, model, arguments, ok=False)
+        return _handle_interrupt(manager)
     except Exception:  # noqa: BLE001 - 记一笔再原样抛出，学习不能改变退出码
         # 「真起来了」才算这台机器上验证过的组合；没起来的也留痕 ——
         # 同一个档位/模型下次再进来时，「上次用这组参数也没起来」同样是信息。
@@ -196,6 +203,39 @@ def _serve_started(
     if not background and handle.status() == "healthy":
         info(t("serve.hint_dashboard"))
     return 0
+
+
+def _handle_interrupt(manager: Any) -> int:
+    """启动等待被 Ctrl-C 打断时：服务进程还在跑，问用户怎么办。
+
+    交互终端：显式选「保持后台运行」或「强制中止」，再按 Ctrl-C 一次
+    视作中止（别让用户以为按了没反应）。非交互（管道 / 脚本）：没有人
+    能回答，直接停掉并返回 130 —— 绝不留一个无人认领的后台进程。
+    """
+    try:
+        handle = manager.handle
+    except Exception:  # noqa: BLE001 - 探测失败就按「没进程」处理
+        handle = None
+    if handle is None or not handle.running:
+        return 130
+    if not sys.stdin.isatty():
+        manager.stop()
+        return 130
+    from ...ui.navigation import unified_prompt
+
+    picked = unified_prompt(
+        "interrupt",
+        t("serve.interrupt_title"),
+        [t("serve.interrupt_keep"), t("serve.interrupt_stop")],
+        allow_back=False,
+        default=t("serve.interrupt_keep"),
+    )
+    if picked == t("serve.interrupt_keep"):
+        info(t("serve.interrupt_keep_hint"))
+        return 0
+    manager.stop()
+    info(t("serve.interrupt_stopped"))
+    return 130
 
 
 def cmd_serve(args: argparse.Namespace) -> int:

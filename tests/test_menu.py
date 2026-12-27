@@ -723,7 +723,7 @@ def test_import_flow_pasted_command_goes_to_import(monkeypatch: pytest.MonkeyPat
     ran: list[Any] = []
     monkeypatch.setattr(menu, "_pick", lambda items, _m, **_kw: t("menu.import_command"))
     monkeypatch.setattr(
-        menu, "prompt_text", lambda _message, **_kw: "sglang serve --model-path /m --tp-size 4"
+        menu, "prompt_multiline", lambda _message, **_kw: "sglang serve --model-path /m --tp-size 4"
     )
     monkeypatch.setattr(menu, "_run", lambda cmd, ns: ran.append((cmd, ns)))
 
@@ -731,6 +731,26 @@ def test_import_flow_pasted_command_goes_to_import(monkeypatch: pytest.MonkeyPat
     assert ran and ran[0][0] == "import"
     assert ran[0][1].kind == "command"
     assert "--tp-size 4" in ran[0][1].text
+
+
+def test_import_flow_multiline_paste_keeps_every_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    """多行粘贴：整段命令原样进导入，行尾反斜杠不能只剩第一行就报错。"""
+    pasted = (
+        "sglang serve \\\n"
+        "  --model-path /xxx/xxx \\\n"
+        "  --tp 1 \\\n"
+        "  --speculative-num-steps 3 \\\n"
+        "  --host 0.0.0.0 \\\n"
+        "  --port 30000"
+    )
+    ran: list[Any] = []
+    monkeypatch.setattr(menu, "_pick", lambda items, _m, **_kw: t("menu.import_command"))
+    monkeypatch.setattr(menu, "prompt_multiline", lambda _message, **_kw: pasted)
+    monkeypatch.setattr(menu, "_run", lambda cmd, ns: ran.append((cmd, ns)))
+
+    menu._import_flow()
+    assert ran and ran[0][1].text == pasted
+    assert "--port 30000" in ran[0][1].text
 
 
 def test_import_cookbook_flow_picks_vendor_then_recipe(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1028,3 +1048,107 @@ def test_dashboard_probe_failure_stays_quiet(monkeypatch: pytest.MonkeyPatch) ->
 
     assert menu._serve_and_offer_dashboard(menu._ns(model="m")) is None
     assert opened == []
+
+
+# --------------------------------------------------------------- 自定义参数存档位
+
+
+def test_custom_config_offers_to_save_the_edited_arguments(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """表单里改的参数必须能落盘：以前只有「模型配置管理」能存，自定义参数改完就没了。"""
+    from sgl_cli.config.manager import ConfigManager
+    from sgl_cli.ui import argform
+
+    cfg = ConfigManager(config_dir=tmp_path / "cfg")
+    cfg.load()
+    served: list[Any] = []
+    answers = iter([True, True])  # 先同意存档位，再同意启动
+    monkeypatch.setattr(menu, "get_config", lambda: cfg)
+    monkeypatch.setattr(menu, "get_server_manager", lambda: _Manager())
+    monkeypatch.setattr(menu, "_pick_model", lambda _default=None: "/models/Qwen2.5-7B")
+    monkeypatch.setattr(menu, "_ask_port", lambda _default: 30001)
+    monkeypatch.setattr(menu, "_offer_recommendation", lambda _model: {})
+    monkeypatch.setattr(
+        argform,
+        "browse_arguments",
+        lambda initial, **_kw: {"--tp-size": 4, "--mem-fraction-static": 0.85},
+    )
+    monkeypatch.setattr(menu, "_show_argv", lambda *a, **k: None)
+    monkeypatch.setattr(menu, "confirm", lambda *_a, **_k: next(answers))
+    monkeypatch.setattr(menu, "prompt_text", lambda _message, **_kw: "my-qwen")
+    monkeypatch.setattr(menu, "_serve_and_offer_dashboard", lambda ns: served.append(ns))
+
+    menu._custom_config_flow()
+
+    saved = cfg.get_profile("my-qwen")
+    assert saved is not None
+    assert saved.model_path == "/models/Qwen2.5-7B"
+    assert saved.arguments == {"--tp-size": 4, "--mem-fraction-static": 0.85}
+    assert served and served[0].arguments == {"--tp-size": 4, "--mem-fraction-static": 0.85}
+
+
+def test_custom_config_skips_save_when_nothing_edited(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """一个参数都没选就不问存档位 —— 存空档位没有意义。"""
+    from sgl_cli.ui import argform
+
+    asked: list[Any] = []
+    prompted: list[Any] = []
+    monkeypatch.setattr(menu, "get_server_manager", lambda: _Manager())
+    monkeypatch.setattr(menu, "_pick_model", lambda _default=None: "/models/Qwen2.5-7B")
+    monkeypatch.setattr(menu, "_ask_port", lambda _default: 30001)
+    monkeypatch.setattr(menu, "_offer_recommendation", lambda _model: {})
+    monkeypatch.setattr(argform, "browse_arguments", lambda initial, **_kw: {})
+    monkeypatch.setattr(menu, "_show_argv", lambda *a, **k: None)
+    monkeypatch.setattr(menu, "confirm", lambda *_a, **_k: asked.append(True) or False)
+    monkeypatch.setattr(menu, "prompt_text", lambda _message, **_kw: prompted.append(True) or "x")
+    monkeypatch.setattr(menu, "_serve_and_offer_dashboard", lambda ns: None)
+
+    menu._custom_config_flow()
+    # 空参数只问「手敲兜底？」和「启动？」两次，不该再多问存档位（不弹档位名）
+    assert len(asked) == 2
+    assert prompted == []
+
+
+def test_launch_profile_persists_verified_reuse_into_the_profile(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """空档位顶上「这台机器验证过的参数」后，确认就写回档位，下次不再每次都问。"""
+    from sgl_cli.config.manager import ConfigManager
+    from sgl_cli.config.profiles import Profile, record_run
+
+    cfg = ConfigManager(config_dir=tmp_path / "cfg")
+    cfg.load()
+    cfg.save_profile(Profile(name="k2", model_path="/models/Qwen"))
+    record_run(
+        cfg.usage_history_file,
+        model="/models/Qwen",
+        profile="k2",
+        arguments={"--tp-size": 8},
+        ok=True,
+    )
+    monkeypatch.setattr(menu, "get_config", lambda: cfg)
+    monkeypatch.setattr(menu, "get_server_manager", lambda: _Manager())
+    monkeypatch.setattr(menu, "_ask_port", lambda _default: 30001)
+    monkeypatch.setattr(menu, "_show_argv", lambda *a, **k: None)
+    monkeypatch.setattr(menu, "confirm", lambda *_a, **_k: True)
+    monkeypatch.setattr(menu, "_run", lambda cmd, ns: None)
+
+    menu._profile_launch("k2")
+
+    saved = cfg.get_profile("k2")
+    assert saved is not None
+    assert saved.arguments == {"--tp-size": 8}
+
+
+def test_no_running_server_reports_once_without_pause(monkeypatch: pytest.MonkeyPatch) -> None:
+    """没服务只报一句、不等回车：以前 pause + 下一屏再报再 pause，是三连重复。"""
+    monkeypatch.setattr(menu, "_running_servers", lambda: [])
+    monkeypatch.setattr(menu, "pause", lambda *_a, **_k: pytest.fail("没服务不该 pause"))
+    reported: list[str] = []
+    monkeypatch.setattr(menu, "info", lambda msg: reported.append(msg))
+
+    assert menu._server_rows_or_none() is None
+    assert reported == [t("menu.no_running_server")]

@@ -260,3 +260,32 @@ class TestInquirerPrompts:
             "pick", "坏标签 [dim 没闭合", ["就这样"], allow_back=False
         )
         assert picked == "就这样"  # 没抛异常，项还在
+
+
+class TestPromptMultiline:
+    def test_reads_until_blank_line(self, ui, monkeypatch, use_language) -> None:
+        """多行粘贴：空行才收尾，行尾反斜杠的续行全部保留。"""
+        use_language("zh")
+        _stub_input(
+            monkeypatch,
+            ["sglang serve \\", "  --model-path /m \\", "  --tp 1", ""],
+        )
+        assert common.prompt_multiline("粘贴命令") == (
+            "sglang serve \\\n  --model-path /m \\\n  --tp 1"
+        )
+
+    def test_eof_returns_partial_input(self, ui, monkeypatch, use_language) -> None:
+        """管道里读到 EOF：已读到的行照样交出去，别把整段粘贴丢掉。"""
+        use_language("zh")
+
+        def _eof(*_args):
+            raise EOFError
+
+        monkeypatch.setattr(builtins, "input", _eof)
+        # 第一次 input 抛 EOF → 没有任何行
+        assert common.prompt_multiline("粘贴命令") is None
+
+    def test_blank_first_line_is_cancel(self, ui, monkeypatch, use_language) -> None:
+        use_language("zh")
+        _stub_input(monkeypatch, [""])
+        assert common.prompt_multiline("粘贴命令") is None

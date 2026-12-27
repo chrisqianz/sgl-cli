@@ -155,6 +155,31 @@ def prompt_text(
     return value
 
 
+def prompt_multiline(message: str) -> str | None:
+    """读多行自由文本（粘贴一条多行命令时用）：**空行收尾**。
+
+    ``prompt_text`` 只读一行：用户把 ``sglang serve \\`` 这样的多行命令整段
+    粘贴进来时，只拿到第一行 ``sglang serve \\``（尾巴反斜杠 → shlex 直接
+    报错），剩下的行还留在 stdin 缓冲里去毒害下一个提示。
+
+    Returns:
+        各行以 ``\n`` 拼成的文本；一行都没读到（空行 / Ctrl-C / EOF）返回
+        ``None``；读到一半 Ctrl-C / EOF 时返回已读到的部分。
+    """
+    console.print(f"{escape(message)} ", end="")
+    lines: list[str] = []
+    try:
+        while True:
+            raw = input()
+            if not raw.strip():
+                break
+            lines.append(raw)
+    except (EOFError, KeyboardInterrupt):
+        console.print()
+    text = "\n".join(lines).strip()
+    return text or None
+
+
 def human_bytes(num: float | None) -> str:
     """字节数 → 人类可读；``None`` 显 ``n/a``（见 DESIGN §4.1 诚实原则）。"""
     if num is None:

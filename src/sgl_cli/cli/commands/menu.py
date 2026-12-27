@@ -33,7 +33,7 @@ from ...config import get_config
 from ...config.schemas import get_schema_manager
 from ...i18n import t
 from ...server import get_server_manager
-from ...ui.common import confirm, pause, prompt_text
+from ...ui.common import confirm, pause, prompt_multiline, prompt_text
 from ...ui.dashboard.app import LAYOUT_PRESETS
 from ...ui.navigation import BACK, unified_prompt
 from ...ui.welcome import show_welcome
@@ -339,10 +339,12 @@ def _ensure_profile_model(profile: Any, config: Any | None = None) -> str | None
 
 
 def _server_rows_or_none() -> list[dict[str, Any]] | None:
+    # 只报一次、不 pause：调用方拿 None 直接回主菜单，菜单重绘就是收尾。
+    # 这里 pause + 下一屏 _dashboard_flow 再报一次 + 再 pause，正是用户看到的
+    # 「按回车继续 / 当前没有运行中的服务 / 按回车继续」三连。
     rows = _running_servers()
     if not rows:
         info(t("menu.no_running_server"))
-        pause()
         return None
     return rows
 
@@ -414,6 +416,55 @@ def _offer_last_run(model: str, *, profile_name: str | None = None) -> dict[str,
     if confirm(t("menu.use_last_run"), destructive=False):
         return arguments
     return {}
+
+
+def _offer_save_profile(model: str, arguments: dict[str, Any]) -> None:
+    """把刚选好的参数存成一个新档位（自定义参数 / 快速启动的改动落盘）。
+
+    以前这两条路改的参数只活这一次启动：关掉菜单再开，等于没改过。
+    参数为空就别问 —— 存一个空档位没有意义。保存失败只 warn，不挡启动。
+    """
+    if not arguments:
+        return
+    if not confirm(t("menu.save_as_profile"), destructive=False):
+        return
+    default_name = Path(model).name or "custom"
+    name = prompt_text(t("menu.profile_name_prompt"), default=default_name)
+    if not name:
+        return
+    from ...config.profiles import Profile
+
+    try:
+        get_config().save_profile(Profile(name=name, model_path=model, arguments=dict(arguments)))
+    except Exception as exc:  # noqa: BLE001 - 存档失败不该挡住启动
+        warn(t("menu.save_failed", error=str(exc)))
+        return
+    success(t("profile.saved", name=name))
+
+
+def _offer_persist_reuse(profile: Any, reuse: dict[str, Any]) -> None:
+    """把「这台机器验证过的参数」存进档位本身，而不是只当一次覆盖。
+
+    档位启动时空档位会拿历史 / 推算顶上，但以前顶完就扔：下次进来还得
+    再问一遍。用户确认后合并进 ``profile.arguments`` 落盘，之后就是档位
+    自己的参数了。``_ProfileConfig`` 这类测试桩没有 ``save_profile`` 时
+    只记日志、不抛。
+    """
+    if not reuse:
+        return
+    if not confirm(t("menu.save_reuse_to_profile", name=profile.name), destructive=False):
+        return
+    save = getattr(get_config(), "save_profile", None)
+    if save is None:  # pragma: no cover - 只有测试桩会走到这儿
+        logger.debug("no save_profile on config; skipping reuse persistence")
+        return
+    try:
+        profile.arguments = {**dict(getattr(profile, "arguments", {}) or {}), **reuse}
+        save(profile)
+    except Exception as exc:  # noqa: BLE001 - 存档失败不该挡住启动
+        warn(t("menu.save_failed", error=str(exc)))
+        return
+    success(t("profile.saved", name=profile.name))
 
 
 def _note_last_failure(profile_name: str) -> None:
@@ -517,6 +568,8 @@ def _launch_profile(profile: Any, model: str) -> str | None:
         port=port,
         environment=_profile_environment(profile),
     )
+    # 顶上的参数先问要不要写回档位：写回之后这条路径就不再「每次都问」。
+    _offer_persist_reuse(profile, reuse)
     if not confirm(t("menu.confirm_launch"), destructive=False):
         return None
     return _serve_and_offer_dashboard(
@@ -590,6 +643,9 @@ def _custom_config_flow() -> str | None:
     arguments = browse_arguments(initial, title=t("menu.custom_config"))
     if arguments is None:  # Ctrl-C：整次作废
         return None
+    # 表单里改的参数以前只活这一次启动 —— 和「模型配置管理」比起来像没改过。
+    # 选完就问要不要存成档位，之后「档位启动」里直接能挑到。
+    _offer_save_profile(model, arguments)
     overrides: list[str] = []
     if not arguments and confirm(t("menu.offer_manual"), destructive=False):
         collected = _collect_overrides()
@@ -653,7 +709,9 @@ def _import_flow() -> str | None:
     if picked == t("menu.import_feature"):
         return _import_feature_flow()
     if picked == t("menu.import_command"):
-        text = prompt_text(t("menu.import_command_prompt"))
+        # 多行粘贴必须用 prompt_multiline：prompt_text 只读一行，尾巴反斜杠
+        # 会让 shlex 报错，剩下的行还会留在 stdin 里毒害下一个提示。
+        text = prompt_multiline(t("menu.import_command_prompt"))
         if not text:
             return None
         return _run(
@@ -776,7 +834,7 @@ def _dashboard_flow() -> str | None:
     if not manager.running:
         info(t("menu.no_running_server"))
         if not confirm(t("menu.start_first")):
-            pause()
+            # 不 pause：刚报完「没有运行中的服务」就再等一次回车，是重复打扰。
             return None
         _quick_serve_flow()
         if not manager.running:
