@@ -36,7 +36,12 @@ CRITICAL_PATTERNS = (
 # 这是服务端给**每个 HTTP 请求**打的一行 —— sgl-cli 每秒轮询一次 /ready，
 # 启动期就会刷出一屏 503。它们不是引擎日志：落盘文件保留（排查要用），
 # 但进度播报与看板默认不显示。
-ACCESS_LOG_RE = re.compile(r'^\s*INFO:\s+\S+:\d+ - "(?:GET|POST|PUT|DELETE|HEAD|OPTIONS) ')
+# 行首可能带落盘前缀 ``2026-12-31 10:16:07 [stdout] ``（看板尾读日志文件时），
+# 正则要允许它，否则 attach 模式下过滤失效（真机截图就是这样漏的）。
+ACCESS_LOG_RE = re.compile(
+    r'^\s*(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \[[^\]]*\]\s*)?'
+    r'INFO:\s+\S+:\d+ - "(?:GET|POST|PUT|DELETE|HEAD|OPTIONS) '
+)
 
 
 def is_access_log(line: str) -> bool:

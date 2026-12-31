@@ -210,6 +210,10 @@ def test_is_access_log_matches_uvicorn_only() -> None:
     assert is_access_log('INFO:     127.0.0.1:54504 - "POST /generate HTTP/1.1" 200 OK')
     assert not is_access_log("[2026-12-31 10:00:00 DP0 TP2] Prefill batch. #new-seq: 1")
     assert not is_access_log("INFO: server started")
+    # 看板尾读日志文件时行首带落盘前缀，同样要认出来
+    assert is_access_log(
+        '2026-12-31 10:16:07 [stdout] INFO:     127.0.0.1:32774 - "GET /ready HTTP/1.1" 503 Service Unavailable'
+    )
 
 
 def test_progress_skips_uvicorn_access_lines(manager: ServerManager, clock: _Clock) -> None:
