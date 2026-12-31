@@ -179,8 +179,7 @@ def test_throughput_chart_height_follows_card_height():
         # 标题 1 行 + 大数字 1 行 + chart_height（height-4）行，正好填满卡片内容区
         assert len(text.splitlines()) == height - 2
         chart_lines = [
-            line for line in text.splitlines()
-            if any("\u2800" <= ch <= "\u28ff" for ch in line)
+            line for line in text.splitlines() if any("\u2800" <= ch <= "\u28ff" for ch in line)
         ]
         assert chart_lines
 

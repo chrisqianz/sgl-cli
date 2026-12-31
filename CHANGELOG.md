@@ -10,6 +10,32 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-31
+
+看板默认 overview 预设上线，菜单交互四连修复。
+
+### 新增
+
+- **overview 预设**：看板默认打开总览（顶栏 + Decode/Prefill 吞吐大数字卡 +
+  资源/会话延迟 + 最近请求）。`sgl dashboard` 与 `sgl serve --dashboard` 均默认
+  overview；已存偏好不强制覆盖。
+- **吞吐 braille 折线**：吞吐卡改用点阵折线（全 0 底 + 尖峰成斜坡），
+  高度随卡片自适应（小窗保底 2 行、大窗上限 8 行），拉满整宽。
+- **最近请求含已结束会话**：SessionTracker 新增 `include_idle`，空闲时仍能看到
+  刚结束的请求；行数随面板高度变化。
+- **菜单多行粘贴**：`prompt_multiline` 支持空行收尾，多行 `sglang serve` 命令
+  整段粘贴不再只取首行。
+- **菜单 Ctrl+C 保持/中止**：启动等待被中断时显式询问保持后台还是强制中止。
+
+### 修复
+
+- **自定义参数落盘**：自定义参数/档位启动改动确认后存回档位，不再只活一次启动。
+- **重复提示**：空服务状态不再连续两次“按回车继续”。
+- **启动进度去刷屏**：`/health` 只报一次，uvicorn access 行不再当进度。
+- **日志过滤**：access 行过滤认落盘 `[时间]` 前缀，尾读文件不再漏过。
+- **缩放布局**：行高按优先级保底（顶栏不被裁）、卡片高度上限、条改绿→青→蓝
+  细线（`━`/`─`，不再用红/黄告警色）、延迟行窄窗丢分位数不折行。
+
 ## [0.1.2] - 2026-12-24
 
 随包参数表跟上 sglang 1.0.1（2026-12-22 发布）。本机装了 sglang 时
@@ -96,7 +122,8 @@
 - 版本探测依赖能读到 sglang 包元数据或 `sglang version`；两者都拿不到时显示未知，
   不会把 `usage:` 之类的输出当版本号。
 
-[Unreleased]: https://github.com/chrisqianz/sgl-cli/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/chrisqianz/sgl-cli/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.3
 [0.1.2]: https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.2
 [0.1.1]: https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.1
 [0.1.0]: https://github.com/chrisqianz/sgl-cli/releases/tag/v0.1.0

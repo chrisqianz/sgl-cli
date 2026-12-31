@@ -351,8 +351,7 @@ class DashboardApp:
         # 先把 chrome 之外的行数按各行需求分掉，再让每个 Panel 强制等高（多余裁掉）。
         chrome = 4  # 状态行 + 空行 + 空行 + 提示行
         mins = [
-            max(int(self.registry.must_get(c.pane_id).min_height or 3) for c in row)
-            for row in rows
+            max(int(self.registry.must_get(c.pane_id).min_height or 3) for c in row) for row in rows
         ]
         caps: list[int | None] = []
         for row in rows:
