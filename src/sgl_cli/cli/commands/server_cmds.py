@@ -538,6 +538,10 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     if args.layout and not app.apply_layout_preset(args.layout):
         fail(t("dashboard.unknown_layout", name=args.layout))
         return 2
+    elif not args.layout and not app.dashboard_prefs.get("panes"):
+        # 没指定布局、也没存过窗口开关 → 默认 overview（新看板）。
+        # 存过 ``panes`` 的尊重用户自己的布局，不每次打开都推翻。
+        app.apply_layout_preset("overview")
     if args.pane:
         shown = app.show_only(args.pane)
         unknown = [pid for pid in args.pane if pid not in shown]
