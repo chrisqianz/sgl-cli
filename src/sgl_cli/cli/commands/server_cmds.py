@@ -199,7 +199,11 @@ def _serve_started(
     if args.dashboard:
         from ...ui.dashboard import DashboardApp
 
-        return DashboardApp(handle, config=config).run()
+        app = DashboardApp(handle, config=config)
+        # 与 ``dashboard`` 命令一致：默认 overview。直接 run() 会用已存
+        # panes（overview 与网格撞行、被裁掉）→ 看起来还是旧布局。
+        app.apply_layout_preset("overview")
+        return app.run()
     if not background and handle.status() == "healthy":
         info(t("serve.hint_dashboard"))
     return 0

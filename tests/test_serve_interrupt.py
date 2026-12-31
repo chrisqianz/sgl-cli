@@ -110,3 +110,48 @@ def _ns() -> Any:
         enable_metrics=None,
         ready_timeout=None,
     )
+
+
+def test_serve_dashboard_defaults_to_overview(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``serve --dashboard`` 也默认 overview，不直接 run() 用已存 panes。"""
+
+    class _StartedHandle:
+        base_url = "http://127.0.0.1:30000"
+        pid = 1234
+        model_path = "/m"
+        process = None
+        warnings: list[str] = []
+
+        def status(self) -> str:
+            return "healthy"
+
+    class _StartedManager:
+        def start(self, **_kw: Any) -> _StartedHandle:
+            return _StartedHandle()
+
+    class _FakeApp:
+        def __init__(self, *_a: Any, **_k: Any) -> None:
+            self.applied: list[str] = []
+
+        def apply_layout_preset(self, name: str) -> bool:
+            self.applied.append(name)
+            return True
+
+        def run(self) -> int:
+            return 0
+
+    apps: list[_FakeApp] = []
+
+    def _make(*a: Any, **k: Any) -> _FakeApp:
+        app = _FakeApp(*a, **k)
+        apps.append(app)
+        return app
+
+    monkeypatch.setattr("sgl_cli.ui.dashboard.DashboardApp", _make)
+    monkeypatch.setattr(server_cmds, "_record_usage", lambda *a, **k: None)
+    monkeypatch.setattr(server_cmds, "emit", lambda *a, **k: None)
+
+    ns = _ns()
+    ns.dashboard = True
+    assert server_cmds._serve_started(_StartedManager(), ns, None, "/m", {}, object()) == 0
+    assert apps[0].applied == ["overview"]
