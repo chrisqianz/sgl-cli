@@ -168,7 +168,11 @@ def test_old_sglang_without_ready_falls_back_to_health(
 def test_progress_never_goes_silent(
     manager: ServerManager, clock: _Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """里程碑不动（真机就卡在 ``startup_complete`` 之后）也得持续报「在等什么」。"""
+    """里程碑不动（真机就卡在 ``startup_complete`` 之后）也得说一句在等什么。
+
+    但 /health 态只报一次：真机上每 5 秒刷一条「/health 未通过（已等 Ns）」
+    几百秒，就是用户要去掉的噪声。
+    """
 
     monkeypatch.setattr(ServerManager, "PROGRESS_INTERVAL", 2.0)
     monkeypatch.setattr(ServerManager, "HEALTH_GRACE_SECONDS", 6.0)
@@ -179,8 +183,42 @@ def test_progress_never_goes_silent(
     )
     seen: list[str] = []
     assert manager._wait_ready(handle, timeout=60.0, on_progress=seen.append) is True
-    assert len(seen) >= 3, seen  # 只有里程碑那一句 = 又回到「闷头等」
-    assert any("health" in msg.lower() for msg in seen), seen
+    assert seen[0] == "startup_complete", seen
+    health_msgs = [msg for msg in seen if "health" in msg.lower()]
+    assert len(health_msgs) == 1, seen  # 只报一次，不刷屏
+
+
+def test_ready_state_still_reports_periodically(
+    manager: ServerManager, clock: _Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """/ready 还没通（服务在加载）时按间隔报「已等 Ns」，不许闷头等。"""
+
+    monkeypatch.setattr(ServerManager, "PROGRESS_INTERVAL", 2.0)
+    client = _FakeClient(ready=False, health=True)
+    seen: list[str] = []
+    assert manager._wait_ready(_handle(client), timeout=5.0, on_progress=seen.append) is False
+    assert len(seen) >= 2, seen
+    assert all("/ready" in msg for msg in seen), seen
+
+
+def test_is_access_log_matches_uvicorn_only() -> None:
+    from sgl_cli.server.logs import is_access_log
+
+    assert is_access_log(
+        'INFO:     127.0.0.1:54504 - "GET /ready HTTP/1.1" 503 Service Unavailable'
+    )
+    assert is_access_log('INFO:     127.0.0.1:54504 - "POST /generate HTTP/1.1" 200 OK')
+    assert not is_access_log("[2026-12-31 10:00:00 DP0 TP2] Prefill batch. #new-seq: 1")
+    assert not is_access_log("INFO: server started")
+
+
+def test_progress_skips_uvicorn_access_lines(manager: ServerManager, clock: _Clock) -> None:
+    """每秒轮询刷出的 ``GET /ready 503`` 不是进度，进度行不许拿它当消息。"""
+
+    access = 'INFO:     127.0.0.1:54504 - "GET /ready HTTP/1.1" 503 Service Unavailable'
+    client = _FakeClient(ready=False, health=True)
+    handle = _handle(client, logs=[_FakeEntry(access)])
+    assert manager._progress_from_logs(handle) == ""
 
 
 def test_dead_process_is_not_reported_ready(manager: ServerManager, clock: _Clock) -> None:

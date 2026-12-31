@@ -38,7 +38,7 @@ from ..metrics.session import SessionTracker
 from ..metrics.snapshot import PrometheusSample
 from ..metrics.sources import GpuSource, LoadSource, LogSource, PrometheusSource
 from .client import READY_TIMEOUT, ServerClient
-from .logs import LogBuffer
+from .logs import LogBuffer, is_access_log
 from .process import ServerProcess, build_serve_command
 
 logger = logging.getLogger(__name__)
@@ -514,8 +514,9 @@ class ServerManager:
         """
         deadline = time.monotonic() + timeout
         started = time.monotonic()
-        stage = ""
-        last_spoke = 0.0
+        last_log: str | None = None
+        last_wait_at = 0.0
+        health_announced = False
         ready_since: float | None = None
         state = t("server.wait_state_starting")
         while time.monotonic() < deadline:
@@ -542,19 +543,39 @@ class ServerManager:
                     )
                     return True
             now = time.monotonic()
+            # 三条互斥的播报通道，别再乒乓：
+            # 1) 日志出现新行 → 只报这一行（同一行不重复）；
+            # 2) /ready 还没通 → 按 PROGRESS_INTERVAL 报「已等 Ns」；
+            # 3) /ready 已通但 /health 不过 → 只在进入该状态时报一次。
+            #    /health 会真跑生成，首次生成慢时几分钟都不过，每 5 秒刷一条
+            #    「/health 未通过（已等 Ns）」只是噪声，用户要的是「别刷屏」。
             message = self._progress_from_logs(handle)
-            if (not message or message == stage) and now - last_spoke >= self.PROGRESS_INTERVAL:
-                message = t("server.wait_progress", state=state, seconds=int(now - started))
-            if message and message != stage and on_progress:
-                stage = message
-                on_progress(message)
-                last_spoke = now
+            if message and message != last_log:
+                last_log = message
+                last_wait_at = now
+                if on_progress:
+                    on_progress(message)
+            elif state == t("server.wait_state_health"):
+                if not health_announced:
+                    health_announced = True
+                    if on_progress:
+                        on_progress(
+                            t("server.wait_progress", state=state, seconds=int(now - started))
+                        )
+            elif now - last_wait_at >= self.PROGRESS_INTERVAL:
+                last_wait_at = now
+                if on_progress:
+                    on_progress(t("server.wait_progress", state=state, seconds=int(now - started)))
             time.sleep(1.0)
         return False
 
     def _progress_from_logs(self, handle: ServerHandle) -> str:
-        """从最近日志给一行进度提示（权重加载/CUDA graph 等）。"""
-        entries = handle.logs.tail(8)
+        """从最近日志给一行进度提示（权重加载/CUDA graph 等）。
+
+        跳过 uvicorn 访问日志：每秒一次的 ``GET /ready 503`` 是我们自己的
+        轮询造成的，不是引擎状态变化，拿它当进度只会刷屏。
+        """
+        entries = [e for e in handle.logs.tail(8) if not is_access_log(e.raw)]
         for entry in reversed(entries):
             event = entry.event or parse_line(entry.raw)
             if event and event.get("kind") == "milestone":

@@ -32,6 +32,18 @@ CRITICAL_PATTERNS = (
 )
 
 
+# uvicorn 访问日志：``INFO:     127.0.0.1:54504 - "GET /ready HTTP/1.1" 503 ...``。
+# 这是服务端给**每个 HTTP 请求**打的一行 —— sgl-cli 每秒轮询一次 /ready，
+# 启动期就会刷出一屏 503。它们不是引擎日志：落盘文件保留（排查要用），
+# 但进度播报与看板默认不显示。
+ACCESS_LOG_RE = re.compile(r'^\s*INFO:\s+\S+:\d+ - "(?:GET|POST|PUT|DELETE|HEAD|OPTIONS) ')
+
+
+def is_access_log(line: str) -> bool:
+    """是否 uvicorn 的 HTTP 访问日志行（每请求一行，非引擎状态变化）。"""
+    return bool(ACCESS_LOG_RE.match(line))
+
+
 def detect_level(line: str) -> str:
     """从一行日志推断级别。
 

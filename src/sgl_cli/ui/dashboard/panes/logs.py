@@ -14,6 +14,7 @@ from rich.console import Group
 from rich.text import Text
 
 from ....i18n import t
+from ....server.logs import is_access_log
 from ...components import empty_hint, title_text
 from ..pane import RenderContext
 
@@ -56,8 +57,15 @@ def _entries(ctx: RenderContext, needle: str) -> list[Any]:
             if needle:
                 lowered = needle.lower()
                 lines = [e for e in lines if lowered in e.raw.lower()]
+            else:
+                lines = [e for e in lines if not is_access_log(e.raw)]
             return lines[-limit:]
-        return buffer.filter(needle or None, limit=limit)
+        lines = buffer.filter(needle or None, limit=limit if needle else None)
+        if not needle:
+            # 每秒轮询一次 /ready 刷出的 uvicorn 访问行（503 洪泛）默认不画；
+            # 输过滤词时照常命中，排查 503 仍可搜。
+            lines = [e for e in lines if not is_access_log(e.raw)][-limit:]
+        return lines
     except Exception as exc:  # noqa: BLE001 - 渲染层永不允许抛出
         from rich.text import Text as _T
 
