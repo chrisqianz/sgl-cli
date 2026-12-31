@@ -63,11 +63,13 @@ def test_no_layout_no_saved_prefs_defaults_to_overview(fake_app: list[_FakeApp])
     assert fake_app[0].applied == ["overview"]
 
 
-def test_saved_pane_prefs_respected(fake_app: list[_FakeApp]) -> None:
+def test_saved_pane_prefs_do_not_block_default(fake_app: list[_FakeApp]) -> None:
+    # 已存 panes（overview 与网格 pane 同时启用）不能挡住默认 overview：
+    # 两套格子撞行时 plan_layout 会把 overview pane 裁掉。
     _FAKE_PREFS.clear()
-    _FAKE_PREFS["panes"] = {"gpu": {"enabled": False}}
+    _FAKE_PREFS["panes"] = {"decode": {"enabled": True}}
     assert server_cmds.cmd_dashboard(_args()) == 0
-    assert fake_app[0].applied == []
+    assert fake_app[0].applied == ["overview"]
 
 
 def test_explicit_layout_wins(fake_app: list[_FakeApp]) -> None:

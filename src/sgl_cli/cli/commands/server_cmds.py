@@ -538,9 +538,10 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     if args.layout and not app.apply_layout_preset(args.layout):
         fail(t("dashboard.unknown_layout", name=args.layout))
         return 2
-    elif not args.layout and not app.dashboard_prefs.get("panes"):
-        # 没指定布局、也没存过窗口开关 → 默认 overview（新看板）。
-        # 存过 ``panes`` 的尊重用户自己的布局，不每次打开都推翻。
+    elif not args.layout and not args.pane:
+        # 没指定布局 → 默认 overview（新看板）。预设会关掉非预设窗口，
+        # 否则已存的 overview 与网格 pane 格子撞行、plan_layout 会把前者裁掉。
+        # 想看别的布局用 --layout grid/ops/perf/focus。
         app.apply_layout_preset("overview")
     if args.pane:
         shown = app.show_only(args.pane)
