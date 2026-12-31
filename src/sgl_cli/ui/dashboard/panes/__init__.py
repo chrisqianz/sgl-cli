@@ -10,17 +10,17 @@ from __future__ import annotations
 
 from ..pane import PaneSpec
 from ..registry import PaneRegistry
-from . import alerts, load, logs, perf
+from . import alerts, load, logs, overview, perf
 
-# (id, title_key, render, group, order, min_width, min_height, keys)
-_SPECS: tuple[tuple[str, str, object, str, int, int, int, dict[str, str]], ...] = (
-    ("alerts", "pane.alerts", alerts.render_alerts, "ops", 5, 24, 4, {}),
-    ("session", "pane.session", load.render_session, "core", 10, 34, 7, {}),
-    ("concurrency", "pane.concurrency", load.render_concurrency, "core", 20, 26, 6, {}),
-    ("throughput", "pane.throughput", perf.render_throughput, "perf", 30, 30, 6, {}),
-    ("kv_cache", "pane.kv_cache", perf.render_kv_cache, "perf", 40, 26, 6, {}),
-    ("gpu", "pane.gpu", perf.render_gpu, "infra", 50, 26, 6, {}),
-    ("scheduler", "pane.scheduler", load.render_scheduler, "core", 60, 28, 6, {}),
+# (id, title_key, render, group, order, min_width, min_height, keys, enabled_by_default)
+_SPECS: tuple[tuple[str, str, object, str, int, int, int, dict[str, str], bool], ...] = (
+    ("alerts", "pane.alerts", alerts.render_alerts, "ops", 5, 24, 4, {}, True),
+    ("session", "pane.session", load.render_session, "core", 10, 34, 7, {}, True),
+    ("concurrency", "pane.concurrency", load.render_concurrency, "core", 20, 26, 6, {}, True),
+    ("throughput", "pane.throughput", perf.render_throughput, "perf", 30, 30, 6, {}, True),
+    ("kv_cache", "pane.kv_cache", perf.render_kv_cache, "perf", 40, 26, 6, {}, True),
+    ("gpu", "pane.gpu", perf.render_gpu, "infra", 50, 26, 6, {}, True),
+    ("scheduler", "pane.scheduler", load.render_scheduler, "core", 60, 28, 6, {}, True),
     (
         "logs",
         "pane.logs",
@@ -38,8 +38,47 @@ _SPECS: tuple[tuple[str, str, object, str, int, int, int, dict[str, str]], ...] 
             "/": "filter",
             "c": "clear",
         },
+        True,
     ),
-    ("latency", "pane.latency", perf.render_latency, "perf", 80, 30, 6, {}),
+    ("latency", "pane.latency", perf.render_latency, "perf", 80, 30, 6, {}, True),
+    # overview 预设专属：默认不启用（register 时按 enabled_by_default 落 _enabled），
+    # 只有 ``--layout overview`` / 菜单预设才开，避免默认网格多出 6 个窗口。
+    (
+        "overview_header",
+        "pane.overview_header",
+        overview.render_overview_header,
+        "core",
+        90,
+        40,
+        3,
+        {},
+        False,
+    ),
+    ("decode", "pane.decode_throughput", overview.render_decode, "perf", 91, 30, 5, {}, False),
+    ("prefill", "pane.prefill_throughput", overview.render_prefill, "perf", 92, 30, 5, {}, False),
+    ("resources", "pane.resources", overview.render_resources, "infra", 93, 30, 5, {}, False),
+    (
+        "session_latency",
+        "pane.session_latency",
+        overview.render_session_latency,
+        "core",
+        94,
+        30,
+        6,
+        {},
+        False,
+    ),
+    (
+        "recent_requests",
+        "pane.recent_requests",
+        overview.render_recent_requests,
+        "ops",
+        95,
+        40,
+        6,
+        {},
+        False,
+    ),
 )
 
 
@@ -55,8 +94,19 @@ def build_default_panes() -> list[PaneSpec]:
             order=order,
             min_width=min_width,
             min_height=min_height,
+            enabled_by_default=enabled,
         )
-        for (pane_id, title_key, render, group, order, min_width, min_height, keys) in _SPECS
+        for (
+            pane_id,
+            title_key,
+            render,
+            group,
+            order,
+            min_width,
+            min_height,
+            keys,
+            enabled,
+        ) in _SPECS
     ]
 
 

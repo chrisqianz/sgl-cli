@@ -35,6 +35,14 @@ DEFAULT_CELLS: dict[str, tuple[int, int, int]] = {
     "alerts": (0, 2, 2),
     "latency": (1, 2, 3),
     "logs": (0, 3, 1),
+    # overview 预设：顶栏独占一行、吞吐双卡一排、资源+会话延迟一排、请求表独占一行。
+    # 这些 pane 默认不启用（见 panes/__init__），格子只在 --layout overview 时生效。
+    "overview_header": (0, 0, 1),
+    "decode": (0, 1, 1),
+    "prefill": (1, 1, 1),
+    "resources": (0, 2, 1),
+    "session_latency": (1, 2, 1),
+    "recent_requests": (0, 3, 1),
 }
 
 
@@ -223,8 +231,9 @@ class PaneRegistry:
             cell = self._overrides.get(spec.id)
             if cell is not None and cell != DEFAULT_CELLS.get(spec.id):
                 entry["cell"] = list(cell)
-            if self._enabled.get(spec.id, True) is False:
-                entry["enabled"] = False
+            # 偏离的是 spec.enabled_by_default（overview pane 默认关），不是写死 True
+            if self._enabled.get(spec.id, spec.enabled_by_default) != spec.enabled_by_default:
+                entry["enabled"] = bool(self._enabled.get(spec.id, spec.enabled_by_default))
             if entry:
                 panes[spec.id] = entry
         return {"panes": panes}

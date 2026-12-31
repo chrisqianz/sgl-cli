@@ -163,7 +163,10 @@ def _add_dashboard(sub) -> None:  # noqa: ANN001
     p.add_argument("--refresh-ms", type=int, default=None, help=t("cli.arg.refresh_ms"))
     p.add_argument("--history", type=int, default=None, help=t("cli.arg.history"))
     p.add_argument(
-        "--layout", default=None, choices=["grid", "ops", "perf", "focus"], help=t("cli.arg.layout")
+        "--layout",
+        default=None,
+        choices=["grid", "ops", "perf", "focus", "overview"],
+        help=t("cli.arg.layout"),
     )
     p.add_argument("--pane", action="append", default=[], metavar="ID", help=t("cli.arg.pane"))
     p.add_argument(

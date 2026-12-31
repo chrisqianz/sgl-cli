@@ -61,7 +61,17 @@ def test_pane_visibility_restored_from_config(tmp_path: Path, registry, handle) 
     )
     app = DashboardApp(handle, config=config, registry=registry)
 
-    assert app.registry.disabled_ids() == ["gpu", "latency"]
+    # overview 六个默认关，不算配置恢复；这里只钉配置关掉的两个
+    assert set(app.registry.disabled_ids()) == {
+        "gpu",
+        "latency",
+        "overview_header",
+        "decode",
+        "prefill",
+        "resources",
+        "session_latency",
+        "recent_requests",
+    }
     assert app.registry.is_enabled("session")
 
 

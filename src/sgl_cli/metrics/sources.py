@@ -421,8 +421,26 @@ class GpuSource:
         for attempt in (self._from_nvml, self._from_smi):
             snapshot = attempt()
             if snapshot is not None:
+                self._sample_host(snapshot)
                 return snapshot
-        return self._from_psutil()
+        snapshot = self._from_psutil()
+        self._sample_host(snapshot)
+        return snapshot
+
+    def _sample_host(self, snapshot: GpuSnapshot) -> None:
+        """给快照补主机内存 / CPU（psutil），失败只留 ``None``，不拖垮 GPU 数据。"""
+        try:
+            import psutil
+
+            mem = psutil.virtual_memory()
+            snapshot.host_memory_used = mem.used / 1024**2
+            snapshot.host_memory_total = mem.total / 1024**2
+            # interval=0.1 换一个真实的瞬时忙碌度；interval=None 首次调用恒为 0.0。
+            snapshot.cpu_percent = float(psutil.cpu_percent(interval=0.1))
+            cores = psutil.cpu_count(logical=True)
+            snapshot.cpu_cores = int(cores) if cores else None
+        except Exception:  # noqa: BLE001 - psutil 缺失 / 权限受限时主机指标整段缺席
+            pass
 
     # ---- NVIDIA via pynvml ----
 

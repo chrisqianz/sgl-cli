@@ -211,6 +211,12 @@ class GpuSnapshot:
     devices: list[dict[str, Any]] = field(default_factory=list)
     memory_used: float | None = None
     memory_total: float | None = None
+    # 主机指标（psutil，单位 MiB 与显存同口径）：不依赖 GPU 后端，
+    # overview 的 Resource usage 用；拿不到时留 None，面板显示 —。
+    host_memory_used: float | None = None
+    host_memory_total: float | None = None
+    cpu_percent: float | None = None  # 0-100，全部逻辑核的平均忙碌度
+    cpu_cores: int | None = None
     error: str | None = None
 
     @property

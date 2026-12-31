@@ -20,7 +20,26 @@ EXPECTED_IDS = {
     "kv_cache",
     "gpu",
     "logs",
+    # overview 预设专属：注册但默认不启用（见 test_overview_panes_default_disabled）
+    "overview_header",
+    "decode",
+    "prefill",
+    "resources",
+    "session_latency",
+    "recent_requests",
 }
+
+# 默认启用集：overview 六个不算在内
+DEFAULT_ENABLED_IDS = EXPECTED_IDS - {
+    "overview_header",
+    "decode",
+    "prefill",
+    "resources",
+    "session_latency",
+    "recent_requests",
+}
+
+OVERVIEW_IDS = EXPECTED_IDS - DEFAULT_ENABLED_IDS
 
 
 def test_default_panes_are_registered(registry):
@@ -46,21 +65,28 @@ def test_pane_key_labels_exist_in_i18n(registry):
 
 
 def test_all_enabled_by_default(registry):
-    assert {s.id for s in registry.enabled()} == EXPECTED_IDS
-    assert registry.disabled_ids() == []
+    assert {s.id for s in registry.enabled()} == DEFAULT_ENABLED_IDS
+    assert set(registry.disabled_ids()) == OVERVIEW_IDS
+
+
+def test_overview_panes_default_disabled(registry):
+    """overview pane 只在 ``--layout overview`` 时出现，不进默认网格。"""
+    for pane_id in OVERVIEW_IDS:
+        assert registry.is_enabled(pane_id) is False
 
 
 def test_toggle_and_disable(registry):
     assert registry.toggle("gpu") is False
     assert registry.is_enabled("gpu") is False
     assert "gpu" not in {s.id for s in registry.enabled()}
-    assert registry.disabled_ids() == ["gpu"]
+    assert set(registry.disabled_ids()) == {"gpu"} | OVERVIEW_IDS
 
     assert registry.toggle("gpu") is True
     assert registry.is_enabled("gpu")
 
     registry.set_enabled("logs", False)
     assert registry.toggle("nope") is None
+    assert registry.is_enabled("nope") is False
 
 
 def test_enable_all_restores(registry):
@@ -85,16 +111,16 @@ def test_prefs_roundtrip(registry):
 
 def test_apply_prefs_ignores_unknown_ids(registry):
     registry.apply_prefs({"disabled": ["does-not-exist"]})
-    assert registry.disabled_ids() == []
+    assert set(registry.disabled_ids()) == OVERVIEW_IDS
 
 
 def test_plan_layout_wide_terminal(registry):
     layout = registry.plan_layout(width=200)
     assert isinstance(layout, Layout)
-    assert {c.pane_id for c in layout.cells} == EXPECTED_IDS
+    assert {c.pane_id for c in layout.cells} == DEFAULT_ENABLED_IDS
     assert layout.hidden == []
     assert layout.order() == sorted(layout.order(), key=layout.order().index)  # 无重复
-    assert len(layout.order()) == len(EXPECTED_IDS)
+    assert len(layout.order()) == len(DEFAULT_ENABLED_IDS)
 
 
 def test_plan_layout_rows_and_weights(registry):
@@ -107,7 +133,7 @@ def test_plan_layout_rows_and_weights(registry):
         assert weights and all(w >= 1 for w in weights)
     # 每行的 pane 互不重复，且拼起来就是全部
     flat = [c.pane_id for row in rows for c in row]
-    assert len(flat) == len(set(flat)) == len(EXPECTED_IDS)
+    assert len(flat) == len(set(flat)) == len(DEFAULT_ENABLED_IDS)
     assert layout.cell("logs") is not None
     assert layout.cell("nope") is None
 
@@ -127,6 +153,19 @@ def test_plan_layout_all_disabled(registry):
     assert layout.cells == []
     assert set(layout.hidden) == EXPECTED_IDS
     assert layout.rows() == []
+
+
+def test_plan_layout_wide_terminal_overview_enabled(registry):
+    """overview 预设开齐后，宽终端上六个窗口各占预定格子且不隐藏。"""
+    for pane_id in OVERVIEW_IDS:
+        registry.set_enabled(pane_id, True)
+    for pane_id in DEFAULT_ENABLED_IDS:
+        registry.set_enabled(pane_id, False)
+    layout = registry.plan_layout(width=200)
+    assert {c.pane_id for c in layout.cells} == OVERVIEW_IDS
+    assert layout.hidden == []
+    assert layout.cell("overview_header").row == 0
+    assert layout.cell("recent_requests").row == 3
 
 
 def test_layout_to_dict_shape():

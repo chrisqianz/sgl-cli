@@ -76,6 +76,15 @@ LAYOUT_PRESETS: dict[str, tuple[str, ...]] = {
         "logs",
         "latency",
     ),
+    # 总览：顶栏 + 吞吐双卡 + 资源/会话延迟 + 最近请求（只放有真实数据源的 pane）。
+    "overview": (
+        "overview_header",
+        "decode",
+        "prefill",
+        "resources",
+        "session_latency",
+        "recent_requests",
+    ),
 }
 
 
