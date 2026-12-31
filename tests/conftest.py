@@ -177,7 +177,7 @@ class FakeSessions:
     def __init__(self, rows: list[SessionRow]) -> None:
         self._rows = rows
 
-    def rows(self, limit: int | None = None) -> list[SessionRow]:
+    def rows(self, limit: int | None = None, *, include_idle: bool = False) -> list[SessionRow]:
         return self._rows if limit is None else self._rows[:limit]
 
     def summary(self) -> dict[str, Any]:

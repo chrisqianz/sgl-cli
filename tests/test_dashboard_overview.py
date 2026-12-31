@@ -48,7 +48,8 @@ def test_decode_card_shows_value_peak_and_sparkline():
     text = _render_text(overview.render_decode(ctx))
     assert "98.9" in text
     assert "Peak" in text and "201" in text
-    assert "▁" in text or "▂" in text or "█" in text
+    # 折线是 braille 点阵（U+2800–U+28FF），不是单行方块档
+    assert any("\u2800" <= ch <= "\u28ff" for ch in text)
 
 
 def test_prefill_card_uses_prompt_throughput():
@@ -116,7 +117,7 @@ def test_session_latency_shows_latency_rows():
 
 def test_recent_requests_table_from_tracker():
     tracker = SimpleNamespace(
-        rows=lambda limit=None: [
+        rows=lambda limit=None, *, include_idle=False: [
             SimpleNamespace(
                 sid="s0001",
                 state="active",
@@ -134,7 +135,7 @@ def test_recent_requests_table_from_tracker():
 
 
 def test_recent_requests_empty():
-    tracker = SimpleNamespace(rows=lambda limit=None: [])
+    tracker = SimpleNamespace(rows=lambda limit=None, *, include_idle=False: [])
     text = _render_text(overview.render_recent_requests(_ctx(frame_data={"sessions": tracker})))
     assert "No session" in text or "暂无" in text
 

@@ -58,6 +58,71 @@ def sparkline(
     return Text("".join(cells), style=style)
 
 
+# braille 点位 → Unicode 位掩码：按子行自下而上（0=底行）× 点列（0=左、1=右）
+_BRAILLE_BITS = ((0x40, 0x80), (0x04, 0x20), (0x02, 0x10), (0x01, 0x08))
+
+
+def braille_chart(
+    values: Sequence[float],
+    *,
+    width: int = 20,
+    height: int = 3,
+    style: str = "cyan",
+    absolute: bool = False,
+) -> Text:
+    """把时序画成多行 braille 折线（每字符 2 点列 × 4 子行）。
+
+    与单行 ``sparkline`` 的方块档不同：点阵能画出斜线和峰形，
+    全 0 底 + 尖峰的吞吐序列看起来是曲线而不是几根孤立的柱子。
+    相邻两点之间在当前点列内补竖线段，避免折线断成散点。
+    ``width`` 按点列计，输出字符宽为 ``ceil(len / 2)``。
+
+    Returns:
+        :class:`rich.text.Text`，``height`` 行；无数据返回 dim 的 ``·`` 占位。
+    """
+    data = [float(v) for v in values if v is not None]
+    if not data:
+        return Text("·" * max(1, min(width, 8)), style="dim")
+    if len(data) > width:
+        data = data[-width:]
+    height = max(1, height)
+    lo = 0.0 if absolute else min(data)
+    hi = max(data)
+    span = hi - lo
+    top = height * 4 - 1  # 0=底，top=顶
+
+    def _level(value: float) -> int:
+        if span <= 1e-12:
+            return top // 2 if hi > 0 else 0
+        return max(0, min(top, int(round((value - lo) / span * top))))
+
+    levels_of = [_level(v) for v in data]
+    # 掩码键为 (字符行 0=顶, 字符列)；一个点列 = 字符内的左/右点
+    masks: dict[tuple[int, int], int] = {}
+
+    def _plot(dot_col: int, level: int) -> None:
+        key = (height - 1 - level // 4, dot_col // 2)
+        masks[key] = masks.get(key, 0) | _BRAILLE_BITS[level % 4][dot_col % 2]
+
+    for dot_col, level in enumerate(levels_of):
+        _plot(dot_col, level)
+        if dot_col + 1 < len(levels_of):
+            for between in range(
+                min(level, levels_of[dot_col + 1]), max(level, levels_of[dot_col + 1]) + 1
+            ):
+                _plot(dot_col, between)
+    char_cols = (len(data) + 1) // 2
+    lines = [
+        "".join(
+            chr(0x2800 + masks.get((row, col), 0)) if masks.get((row, col)) else " "
+            for col in range(char_cols)
+        ).rstrip()
+        or " "
+        for row in range(height)
+    ]
+    return Text("\n".join(lines), style=style)
+
+
 def bar(
     ratio: float | None,
     *,
@@ -66,6 +131,7 @@ def bar(
     style_mid: str = "yellow",
     style_high: str = "red",
     empty: str = "n/a",
+    glyph: str = "█",
 ) -> Text:
     """0~1 比例 → 方块条 + 按阈值变色（KV Cache 水位、显存占用等）。
 
@@ -77,7 +143,7 @@ def bar(
     value = max(0.0, min(1.0, float(ratio)))
     filled = int(round(value * width))
     style = style_high if value >= 0.9 else (style_mid if value >= 0.7 else style_low)
-    return Text("█" * filled + "░" * (width - filled), style=style)
+    return Text(glyph * filled + "░" * (width - filled), style=style)
 
 
 def display_cells(value: str) -> int:

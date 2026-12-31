@@ -546,3 +546,16 @@ def test_session_tracker_averages_batch_tokens_per_running_row() -> None:
     rows = tracker.rows()
     assert {row.tokens_est for row in rows} == {300}
     assert {row.phase for row in rows} == {"prefill"}
+
+
+def test_session_tracker_include_idle_keeps_finished_rows() -> None:
+    """running 归零后行转 idle：默认 rows() 丢弃，include_idle 保留给最近请求。"""
+    from sgl_cli.metrics.session import SessionTracker
+
+    tracker = SessionTracker()
+    tracker.update(snapshot=LoadSnapshot(num_running_reqs=1))
+    tracker.update(snapshot=LoadSnapshot(num_running_reqs=0))
+    assert tracker.rows() == []
+    idle = tracker.rows(include_idle=True)
+    assert len(idle) == 1
+    assert idle[0].state == "idle"

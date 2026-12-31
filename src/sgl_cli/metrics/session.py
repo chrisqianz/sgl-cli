@@ -186,10 +186,15 @@ class SessionTracker:
 
     # ---- 查询 ----
 
-    def rows(self, limit: int | None = None) -> list[SessionRow]:
+    def rows(self, limit: int | None = None, *, include_idle: bool = False) -> list[SessionRow]:
+        """会话行：默认只看活跃；``include_idle`` 时把刚结束的（idle 期内）
+        也算进来 —— ``最近请求`` 要看历史，光剩活跃行时空闲就是空表。"""
         with self._lock:
+            pool = self._rows.values()
+            if not include_idle:
+                pool = (r for r in pool if r.state != "idle")
             ordered = sorted(
-                (r for r in self._rows.values() if r.state != "idle"),
+                pool,
                 key=lambda r: (r.state != "active", -r.last_seen),
             )
             return ordered[:limit] if limit else ordered

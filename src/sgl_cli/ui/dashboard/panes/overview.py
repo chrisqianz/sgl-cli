@@ -19,7 +19,7 @@ from ....i18n import t
 from ....metrics.sources import E2E_LATENCY, PROMPT_LATENCY, QUEUE_LATENCY
 from ...common import human_bytes
 from ...components import empty_hint, mini_table, title_text
-from ...sparkline import bar, pad_cells, sparkline
+from ...sparkline import bar, braille_chart, display_cells, pad_cells
 from ..pane import RenderContext
 from .perf import _fmt_duration, _gauge, _percentile_ms
 
@@ -78,11 +78,18 @@ def render_overview_header(ctx: RenderContext) -> Any:
     ratio = None if not used or not total else min(1.0, float(used) / float(total))
     kv_line = Text()
     kv_line.append(pad_cells(t("field.kv_tokens"), 12), style="dim")
-    kv_line.append_text(bar(ratio, width=max(10, min(40, ctx.width - 34))))
-    kv_line.append(f"  {ctx.fmt(used, digits=0)} / {ctx.fmt(total, digits=0)}", style="white")
+    counts = f"  {ctx.fmt(used, digits=0)} / {ctx.fmt(total, digits=0)}"
+    # 条宽按计数实测扣位；prompt tok/s 只在放得下时追加，40 列窄窗不许折行。
+    bar_width = max(6, min(40, ctx.width - 12 - display_cells(counts)))
+    kv_line.append_text(bar(ratio, width=bar_width))
+    kv_line.append(counts, style="white")
     prompt_tps = getattr(prom, "prompt_throughput", None)
-    if prompt_tps is not None:
-        kv_line.append(f"   {ctx.fmt(prompt_tps, digits=0)} tok/s", style="blue")
+    suffix = f"   {ctx.fmt(prompt_tps, digits=0)} tok/s"
+    if (
+        prompt_tps is not None
+        and 12 + bar_width + display_cells(counts) + display_cells(suffix) <= ctx.width
+    ):
+        kv_line.append(suffix, style="blue")
     return _stack(title_text(t("pane.overview_header")), chips, kv_line)
 
 
@@ -99,7 +106,12 @@ def _throughput_card(
     body.append(" tok/s", style="dim")
     if len(series) >= 2:
         body.append("\n")
-        body.append_text(sparkline(series, width=max(8, ctx.width - 2), style=style, absolute=True))
+        # 三行 braille 折线：全 0 底 + 尖峰时方块档只剩孤立柱子，点阵才有曲线感
+        body.append_text(
+            braille_chart(
+                series, width=max(16, (ctx.width - 2) * 2), height=3, style=style, absolute=True
+            )
+        )
     elif value is None:
         body.append("\n")
         body.append(t("dashboard.metrics_off_hint"), style="yellow italic")
@@ -129,9 +141,12 @@ def render_prefill(ctx: RenderContext) -> Any:
 
 
 def _resource_row(label: str, ratio: float | None, right: str, ctx: RenderContext) -> Text:
+    # 条宽按右值实测扣掉：固定 36 会把 ``30.0 GiB / 31.8 GiB`` 挤成省略号。
+    # 半高块 ▄ 比整块 █ 细一档，三排并排不抢眼。
+    bar_width = max(6, min(36, ctx.width - 12 - 2 - display_cells(right)))
     line = Text()
     line.append(pad_cells(label, 12), style="dim")
-    line.append_text(bar(ratio, width=max(8, min(36, ctx.width - 24))))
+    line.append_text(bar(ratio, width=bar_width, glyph="▄"))
     line.append(f"  {right}", style="white")
     return line
 
@@ -193,7 +208,7 @@ def _latency_row(ctx: RenderContext, label: str, avg: Any, histogram: str) -> Te
     if avg_ms is None and not percentiles:
         return None
     line = Text()
-    line.append(pad_cells(label, 8), style="dim")
+    line.append(pad_cells(label, 12), style="dim")
     line.append(f"avg {_fmt_duration(avg_ms) if avg_ms is not None else '—'}", style="white")
     if percentiles:
         line.append("  " + "  ".join(percentiles), style="dim")
@@ -219,9 +234,11 @@ def render_session_latency(ctx: RenderContext) -> Any:
     usage = getattr(loads, "token_usage", None)
     if usage is None:
         usage = _gauge(prom, "sglang:token_usage")
+    # 标签与条之间留一格、条宽按百分比留位：原来条直接贴标签、0% 顶到右缘。
     kv = Text()
     kv.append(pad_cells(t("pane.kv_cache"), 8), style="dim")
-    kv.append_text(bar(_ratio(usage), width=max(8, min(28, ctx.width - 20))))
+    kv.append(" ", style="dim")
+    kv.append_text(bar(_ratio(usage), width=max(6, min(28, ctx.width - 8 - 1 - 5)), glyph="▄"))
     kv.append(f" {ctx.pct(usage)}", style="white")
     body.append_text(kv)
     body.append("\n")
@@ -246,7 +263,8 @@ def render_session_latency(ctx: RenderContext) -> Any:
 def render_recent_requests(ctx: RenderContext) -> Any:
     """最近请求表：SessionTracker 的推断会话行（sglang 无请求级账单，如实标注）。"""
     tracker = ctx.get("sessions")
-    rows = list(tracker.rows(limit=8)) if hasattr(tracker, "rows") else []
+    # 刚结束的请求也要留痕：只取活跃行时，服务一空闲第四排就是空表
+    rows = list(tracker.rows(limit=8, include_idle=True)) if hasattr(tracker, "rows") else []
     header = title_text(t("pane.recent_requests"))
     if not rows:
         return _stack(header, empty_hint(t("pane.recent_requests_empty")))
