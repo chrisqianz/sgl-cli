@@ -85,6 +85,16 @@ def braille_chart(
         return Text("·" * max(1, min(width, 8)), style="dim")
     if len(data) > width:
         data = data[-width:]
+    elif len(data) < width:
+        # 短序列拉满整宽：线性插值补点，尖峰变成斜坡而不是贴在左边的孤峰。
+        # 不拉伸时图表只占面板左 1/3，右半边永远空着（真机反馈「没有曲线」）。
+        stretched = []
+        for i in range(width):
+            pos = i * (len(data) - 1) / max(1, width - 1)
+            lo_i, frac = int(pos), pos - int(pos)
+            hi_i = min(lo_i + 1, len(data) - 1)
+            stretched.append(data[lo_i] * (1.0 - frac) + data[hi_i] * frac)
+        data = stretched
     height = max(1, height)
     lo = 0.0 if absolute else min(data)
     hi = max(data)
@@ -128,12 +138,17 @@ def bar(
     *,
     width: int = 10,
     style_low: str = "green",
-    style_mid: str = "yellow",
-    style_high: str = "red",
+    style_mid: str = "cyan",
+    style_high: str = "blue",
     empty: str = "n/a",
-    glyph: str = "█",
+    glyph: str = "━",
+    empty_glyph: str = "─",
 ) -> Text:
-    """0~1 比例 → 方块条 + 按阈值变色（KV Cache 水位、显存占用等）。
+    """0~1 比例 → 细线条 + 按阈值变色（KV Cache 水位、显存占用等）。
+
+    配色只走绿→青→蓝：红/黄是错误与告警色，拿来画占用率会让满负荷的
+    正常状态看起来像故障（真机反馈）。线条用 ``━``/``─`` 而不是全块 ``█``，
+    一排三条并排时不抢眼。
 
     ``ratio is None`` 时返回 dim 的 ``n/a`` —— 数据缺失不得渲染成空条，
     空条会被读成"占用为 0"，那是危险的误读（DESIGN §4.1）。
@@ -143,7 +158,7 @@ def bar(
     value = max(0.0, min(1.0, float(ratio)))
     filled = int(round(value * width))
     style = style_high if value >= 0.9 else (style_mid if value >= 0.7 else style_low)
-    return Text(glyph * filled + "░" * (width - filled), style=style)
+    return Text(glyph * filled + empty_glyph * (width - filled), style=style)
 
 
 def display_cells(value: str) -> int:

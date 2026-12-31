@@ -142,11 +142,11 @@ def render_prefill(ctx: RenderContext) -> Any:
 
 def _resource_row(label: str, ratio: float | None, right: str, ctx: RenderContext) -> Text:
     # 条宽按右值实测扣掉：固定 36 会把 ``30.0 GiB / 31.8 GiB`` 挤成省略号。
-    # 半高块 ▄ 比整块 █ 细一档，三排并排不抢眼。
+    # 条本身用 bar() 的细线（━/─），三排并排不抢眼。
     bar_width = max(6, min(36, ctx.width - 12 - 2 - display_cells(right)))
     line = Text()
     line.append(pad_cells(label, 12), style="dim")
-    line.append_text(bar(ratio, width=bar_width, glyph="▄"))
+    line.append_text(bar(ratio, width=bar_width))
     line.append(f"  {right}", style="white")
     return line
 
@@ -197,7 +197,11 @@ def render_resources(ctx: RenderContext) -> Any:
 
 
 def _latency_row(ctx: RenderContext, label: str, avg: Any, histogram: str) -> Text | None:
-    """一行延迟：``avg · p50 · p95 · p99``；全空返回 ``None``。"""
+    """一行延迟：``avg · p50 · p95 · p99``；全空返回 ``None``。
+
+    窄格子放不下四个数时从 p99 起往前丢，宁可少一个分位数也不折行——
+    折行后下一行延迟被顶到面板外，看着像布局坏了。
+    """
     prom = ctx.get("prometheus")
     avg_ms = None if avg is None else float(avg) * 1000.0
     percentiles = [
@@ -207,6 +211,11 @@ def _latency_row(ctx: RenderContext, label: str, avg: Any, histogram: str) -> Te
     ]
     if avg_ms is None and not percentiles:
         return None
+    head = pad_cells(label, 12) + f"avg {_fmt_duration(avg_ms) if avg_ms is not None else '—'}"
+    while (
+        percentiles and display_cells(head) + 2 + display_cells("  ".join(percentiles)) > ctx.width
+    ):
+        percentiles.pop()
     line = Text()
     line.append(pad_cells(label, 12), style="dim")
     line.append(f"avg {_fmt_duration(avg_ms) if avg_ms is not None else '—'}", style="white")
@@ -238,7 +247,7 @@ def render_session_latency(ctx: RenderContext) -> Any:
     kv = Text()
     kv.append(pad_cells(t("pane.kv_cache"), 8), style="dim")
     kv.append(" ", style="dim")
-    kv.append_text(bar(_ratio(usage), width=max(6, min(28, ctx.width - 8 - 1 - 5)), glyph="▄"))
+    kv.append_text(bar(_ratio(usage), width=max(6, min(28, ctx.width - 8 - 1 - 5))))
     kv.append(f" {ctx.pct(usage)}", style="white")
     body.append_text(kv)
     body.append("\n")

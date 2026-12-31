@@ -117,11 +117,28 @@ def _row_heights(mins: list[int], avail: int) -> list[int]:
     真机抱怨「各小窗口都不在一个面」：logs 按整屏高、alerts 三行，行高全凭内容。
     需求取每行内窗口的 ``min_height`` 最大值；最少 3 行保命；四舍五入的余数给
     需求最大的那行（通常是 logs）。终端矮到连每行 3 行都放不下时允许溢出滚动。
+
+    放不下全部需求时（avail < sum）改按需求从小到大保底：先每行 3 行，
+    再把余量按需求升序补到需求值 —— 小窗口（总览顶栏、吞吐卡）整行保住，
+    只有需求最大的行（最近请求表）被压。按比例分时顶栏只剩 2 行内容、
+    KV 条被裁，最近请求却占满，1190×600 就「看不到总览」。
     """
     if not mins:
         return []
     need = [max(3, int(m)) for m in mins]
     total = sum(need)
+    if avail < 3 * len(need):
+        return [3] * len(need)  # 再矮也每行 3 行保命，放不下就溢出滚动
+    if avail < total:
+        heights = [3] * len(need)
+        extra = avail - 3 * len(need)
+        for index in sorted(range(len(need)), key=lambda i: need[i]):
+            give = min(need[index] - 3, extra)
+            heights[index] += give
+            extra -= give
+            if extra <= 0:
+                break
+        return heights
     heights = [max(3, int(avail * n / total)) for n in need]
     leftover = avail - sum(heights)
     if leftover > 0:

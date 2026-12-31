@@ -105,6 +105,28 @@ def test_resources_missing_host_metrics_shows_dash():
     assert "—" in text
 
 
+def test_session_latency_drops_percentiles_in_narrow_pane():
+    """窄格子：延迟行不折行，从 p99 起往前丢分位数。"""
+
+    class Prom:
+        prompt_latency_avg = 0.523
+        e2e_latency_avg = 5.23
+        queue_latency_avg = 0.002
+        gauges = {}
+
+        def percentile(self, histogram, q):
+            return {0.5: 0.4, 0.95: 1.7, 0.99: 1.94}[q]
+
+    loads = SimpleNamespace(num_running_reqs=1, num_waiting_reqs=0, token_usage=0.16)
+    ctx = overview.RenderContext(
+        width=40, height=8, frame_data={"loads": loads, "prometheus": Prom()}
+    )
+    text = _render_text(overview.render_session_latency(ctx))
+    lines = [line for line in text.splitlines() if "avg" in line]
+    assert lines and all(len(line) <= 40 for line in lines)
+    assert "p99=" not in text  # 40 列放不下三个分位数
+
+
 def test_session_latency_shows_latency_rows():
     loads = SimpleNamespace(num_running_reqs=3, num_waiting_reqs=0, token_usage=0.499)
     text = _render_text(

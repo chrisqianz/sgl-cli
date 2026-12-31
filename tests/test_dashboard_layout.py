@@ -34,6 +34,13 @@ def test_row_heights_empty_layout() -> None:
     assert _row_heights([], 10) == []
 
 
+def test_row_heights_shortfall_keeps_small_rows_whole() -> None:
+    """放不下全部需求时小窗口保底、最大的行被压 —— 顶栏不许只剩 2 行内容。"""
+    # overview 四行需求，avail 26 < 30：顶栏/吞吐/会话整行保住，最近请求吃紧缩
+    assert _row_heights([5, 7, 8, 10], 26) == [5, 7, 8, 6]
+    assert _row_heights([5, 7, 8, 10], 24) == [5, 7, 8, 4]
+
+
 def test_dashboard_screen_aligns_rows_and_fills_terminal(
     tmp_path: Path, registry, handle, monkeypatch
 ) -> None:
@@ -94,7 +101,7 @@ def test_gauge_row_pads_by_display_cells() -> None:
 
     for label in ("运行", "运行请求数", "排队", "queue"):
         text = gauge_row(label, 0.5, label_width=12)
-        assert display_cells(text.plain[: text.plain.index("█")]) == 13  # 12 + 空格
+        assert display_cells(text.plain[: text.plain.index("━")]) == 13  # 12 + 空格
 
 
 def test_concurrency_bars_start_in_one_column(tmp_path) -> None:
@@ -115,11 +122,11 @@ def test_concurrency_bars_start_in_one_column(tmp_path) -> None:
     text = render_concurrency(
         RenderContext(handle=None, frame_data={"loads": loads, "prometheus": None})
     )
-    bar_rows = [line for line in text.plain.splitlines() if "█" in line or "░" in line]
+    bar_rows = [line for line in text.plain.splitlines() if "━" in line or "─" in line]
     assert len(bar_rows) == 4
 
     def first_bar(line: str) -> int:
-        found = [i for ch in ("█", "░") if (i := line.find(ch)) != -1]
+        found = [i for ch in ("━", "─") if (i := line.find(ch)) != -1]
         return min(found)
 
     offsets = {display_cells(line[: first_bar(line)]) for line in bar_rows}
@@ -144,8 +151,8 @@ def test_concurrency_bars_scale_with_width(tmp_path, registry, handle) -> None:
     for label, w in (("wide", 100), ("narrow", 30)):
         ctx = RenderContext(handle=None, width=w, frame_data={"loads": loads, "prometheus": None})
         text = render_concurrency(ctx)
-        line = next(ln for ln in text.plain.splitlines() if "█" in ln or "░" in ln)
-        widths[label] = line.count("█") + line.count("░")
+        line = next(ln for ln in text.plain.splitlines() if "━" in ln or "─" in ln)
+        widths[label] = line.count("━") + line.count("─")
     assert widths["wide"] > widths["narrow"]
     assert widths["narrow"] >= 8
 
