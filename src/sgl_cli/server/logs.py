@@ -39,7 +39,7 @@ CRITICAL_PATTERNS = (
 # 行首可能带落盘前缀 ``2026-12-31 10:16:07 [stdout] ``（看板尾读日志文件时），
 # 正则要允许它，否则 attach 模式下过滤失效（真机截图就是这样漏的）。
 ACCESS_LOG_RE = re.compile(
-    r'^\s*(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \[[^\]]*\]\s*)?'
+    r"^\s*(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \[[^\]]*\]\s*)?"
     r'INFO:\s+\S+:\d+ - "(?:GET|POST|PUT|DELETE|HEAD|OPTIONS) '
 )
 
