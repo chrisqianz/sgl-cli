@@ -214,6 +214,10 @@ def test_is_access_log_matches_uvicorn_only() -> None:
     assert is_access_log(
         '2026-12-31 10:16:07 [stdout] INFO:     127.0.0.1:32774 - "GET /ready HTTP/1.1" 503 Service Unavailable'
     )
+    # 真机落盘行：落盘前缀 + 引擎自己的 [时间] 前缀，两段都要吃掉
+    assert is_access_log(
+        '2026-12-31 10:08:35 [stdout] [2026-12-31 10:08:35] INFO:     127.0.0.1:56038 - "GET /ready HTTP/1.1" 503 Service Unavailable'
+    )
 
 
 def test_progress_skips_uvicorn_access_lines(manager: ServerManager, clock: _Clock) -> None:
