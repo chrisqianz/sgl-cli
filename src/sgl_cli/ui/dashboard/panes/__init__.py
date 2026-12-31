@@ -44,7 +44,9 @@ _SPECS: tuple[tuple[str, str, object, str, int, int, int, dict[str, str], bool],
     # overview 预设专属：默认不启用（register 时按 enabled_by_default 落 _enabled），
     # 只有 ``--layout overview`` / 菜单预设才开，避免默认网格多出 6 个窗口。
     # min_height 含 Panel 两行边框：内容行 = min_height − 2。顶栏三行内容
-    # （标题 / 模型 / KV）需要 5，吞吐卡标题+大数字+三行折线需要 7。
+    # （标题 / 模型 / KV）需要 5；吞吐卡标题+大数字+最少两行折线需要 6。
+    # max_height 让固定内容卡在大窗不拉高，可扩展的折线/请求表吸收多余高度。
+    # 最近请求在矮窗先保 1 行数据（标题+表头+1 行 = 5），在够高时再放脚注。
     (
         "overview_header",
         "pane.overview_header",
@@ -56,9 +58,9 @@ _SPECS: tuple[tuple[str, str, object, str, int, int, int, dict[str, str], bool],
         {},
         False,
     ),
-    ("decode", "pane.decode_throughput", overview.render_decode, "perf", 91, 30, 7, {}, False),
-    ("prefill", "pane.prefill_throughput", overview.render_prefill, "perf", 92, 30, 7, {}, False),
-    ("resources", "pane.resources", overview.render_resources, "infra", 93, 30, 5, {}, False),
+    ("decode", "pane.decode_throughput", overview.render_decode, "perf", 91, 30, 6, {}, False),
+    ("prefill", "pane.prefill_throughput", overview.render_prefill, "perf", 92, 30, 6, {}, False),
+    ("resources", "pane.resources", overview.render_resources, "infra", 93, 30, 6, {}, False),
     (
         "session_latency",
         "pane.session_latency",
@@ -77,11 +79,21 @@ _SPECS: tuple[tuple[str, str, object, str, int, int, int, dict[str, str], bool],
         "ops",
         95,
         40,
-        10,
+        5,
         {},
         False,
     ),
 )
+
+# overview 面板高度上限：固定卡片紧凑，折线与请求表按可用高度扩展。
+OVERVIEW_MAX_HEIGHTS: dict[str, int] = {
+    "overview_header": 5,
+    "decode": 12,
+    "prefill": 12,
+    "resources": 6,
+    "session_latency": 8,
+    "recent_requests": 31,
+}
 
 
 def build_default_panes() -> list[PaneSpec]:
@@ -96,6 +108,7 @@ def build_default_panes() -> list[PaneSpec]:
             order=order,
             min_width=min_width,
             min_height=min_height,
+            max_height=OVERVIEW_MAX_HEIGHTS.get(pane_id),
             enabled_by_default=enabled,
         )
         for (

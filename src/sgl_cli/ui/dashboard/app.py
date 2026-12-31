@@ -111,7 +111,7 @@ def _column_widths(row: Sequence[LayoutCell], width: int, *, min_width: int = 12
     return widths
 
 
-def _row_heights(mins: list[int], avail: int) -> list[int]:
+def _row_heights(mins: list[int], avail: int, *, caps: list[int | None] | None = None) -> list[int]:
     """把 ``avail`` 行按各行需求分掉 —— 行高是算出来的，不是被内容顶出来的。
 
     真机抱怨「各小窗口都不在一个面」：logs 按整屏高、alerts 三行，行高全凭内容。
@@ -122,6 +122,10 @@ def _row_heights(mins: list[int], avail: int) -> list[int]:
     再把余量按需求升序补到需求值 —— 小窗口（总览顶栏、吞吐卡）整行保住，
     只有需求最大的行（最近请求表）被压。按比例分时顶栏只剩 2 行内容、
     KV 条被裁，最近请求却占满，1190×600 就「看不到总览」。
+
+    ``caps`` 给出各行可扩展上限（总览固定卡片不拉高，折线/请求表吸收余高）：
+    多余高度按可扩展行轮流 +1 分配，不再把顶栏/资源/会话一起按比例拉成长条。
+    上限用完仍有余量的极端大窗，余数留给屏幕底部空白，提示行仍贴底。
     """
     if not mins:
         return []
@@ -138,6 +142,27 @@ def _row_heights(mins: list[int], avail: int) -> list[int]:
             extra -= give
             if extra <= 0:
                 break
+        return heights
+    if caps is not None and any(c is not None for c in caps):
+        heights = need[:]
+        extra = avail - total
+        flexible: list[tuple[int, int]] = []
+        for i, cap in enumerate(caps):
+            if cap is not None and heights[i] < cap:
+                flexible.append((i, cap))
+        while extra > 0 and flexible:
+            progressed = False
+            for i, cap in flexible:
+                if extra <= 0:
+                    break
+                if heights[i] < cap:
+                    heights[i] += 1
+                    extra -= 1
+                    progressed = True
+            flexible = [(i, cap) for i, cap in flexible if heights[i] < cap]
+            if not progressed:
+                break
+        # 上限用完仍有余量的极端大窗不再硬塞给固定卡片；留给屏幕底部空白（提示行仍贴底）
         return heights
     heights = [max(3, int(avail * n / total)) for n in need]
     leftover = avail - sum(heights)
@@ -325,13 +350,20 @@ class DashboardApp:
         # 只有三行，行高全凭内容 —— 用户看到的「都不在一个面」就是这么来的。
         # 先把 chrome 之外的行数按各行需求分掉，再让每个 Panel 强制等高（多余裁掉）。
         chrome = 4  # 状态行 + 空行 + 空行 + 提示行
-        heights = _row_heights(
-            [
-                max(int(self.registry.must_get(c.pane_id).min_height or 3) for c in row)
-                for row in rows
-            ],
-            max(3 * len(rows), height - chrome),
-        )
+        mins = [
+            max(int(self.registry.must_get(c.pane_id).min_height or 3) for c in row)
+            for row in rows
+        ]
+        caps: list[int | None] = []
+        for row in rows:
+            specs = [self.registry.must_get(c.pane_id) for c in row]
+            known = [int(spec.max_height) for spec in specs if spec.max_height is not None]
+            if len(known) != len(specs):
+                caps.append(None)  # 行内有无上限 pane，整行仍可伸展
+            else:
+                caps.append(max(known))
+        avail_rows = max(3 * len(rows), height - chrome)
+        heights = _row_heights(mins, avail_rows, caps=caps)
         body: list[Any] = []
         for row, row_h in zip(rows, heights, strict=False):  # 布局少一项时少画一行，不抛
             table = Table.grid(padding=(0, 1), collapse_padding=False)
@@ -355,6 +387,7 @@ class DashboardApp:
 
         parts: list[Any] = [self._status_line(width), ""]
         parts.extend(body)
+        parts.extend([""] * max(0, avail_rows - sum(heights)))  # 上限余量 → 底部空白，提示贴底
         parts.append("")
         parts.append(self._hints_line())
         return Group(*parts)

@@ -34,6 +34,14 @@ def test_row_heights_empty_layout() -> None:
     assert _row_heights([], 10) == []
 
 
+def test_row_heights_respects_caps_and_stops_at_total() -> None:
+    """总览固定卡片不拉长；折线/请求表轮流吃余高，上限用完不再硬塞。"""
+    caps: list[int | None] = [5, 12, 8, 31]
+    assert _row_heights([5, 6, 8, 5], 26, caps=caps) == [5, 7, 8, 6]
+    assert _row_heights([5, 6, 8, 5], 56, caps=caps) == [5, 12, 8, 31]
+    assert _row_heights([5, 6, 8, 5], 60, caps=caps) == [5, 12, 8, 31]
+
+
 def test_row_heights_shortfall_keeps_small_rows_whole() -> None:
     """放不下全部需求时小窗口保底、最大的行被压 —— 顶栏不许只剩 2 行内容。"""
     # overview 四行需求，avail 26 < 30：顶栏/吞吐/会话整行保住，最近请求吃紧缩
@@ -73,13 +81,15 @@ def test_dashboard_screen_aligns_rows_and_fills_terminal(
         cursor += size
         assert all(h is not None for h in heights), "窗口没有强制行高，又会被内容顶歪"
         assert len(set(heights)) == 1, f"同一排高度不齐: {heights}"
+        assert heights[0] is not None
         total += heights[0]
     assert total + 4 == height  # 状态行 + 两个空行 + 提示行之外的行数正好分完
 
     # 整屏真渲染一遍：行数不得超过终端高度（超了就是又在刷滚动条）
-    console = Console(width=width, height=height, file=io.StringIO(), record=True)
+    buf = io.StringIO()
+    console = Console(width=width, height=height, file=buf, record=True)
     console.print(screen)
-    printed = [line for line in console.file.getvalue().splitlines() if line.strip()]
+    printed = [line for line in buf.getvalue().splitlines() if line.strip()]
     assert len(printed) <= height
 
 

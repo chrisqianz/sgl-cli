@@ -154,6 +154,7 @@ class PaneSpec:
         keys: 本 pane 的快捷键 → 动作名（由 app 的 dispatcher 解释）。
         refresh: :data:`REFRESH_FRAME` 或 :data:`REFRESH_SLOW`。
         min_width/min_height: 空间不足时优先隐藏不满足的 pane（而不是挤压）。
+        max_height: 可扩展行的高度上限；None 表示不限制（固定内容卡可设上限避免大窗拉高）。
         enabled_by_default: 初始是否可见。
         order: 同组内的排序权重，小者靠前。
         group: 菜单分组（``core`` / ``perf`` / ``infra`` / ``ops``）。
@@ -166,6 +167,7 @@ class PaneSpec:
     refresh: str = REFRESH_FRAME
     min_width: int = 26
     min_height: int = 5
+    max_height: int | None = None
     enabled_by_default: bool = True
     order: int = 100
     group: str = "core"
@@ -194,6 +196,7 @@ class PaneSpec:
             "refresh": self.refresh,
             "min_width": self.min_width,
             "min_height": self.min_height,
+            "max_height": self.max_height,
             "enabled": self.enabled_by_default,
             "keys": dict(self.keys),
         }

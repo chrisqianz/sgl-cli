@@ -162,6 +162,59 @@ def test_recent_requests_empty():
     assert "No session" in text or "暂无" in text
 
 
+def test_throughput_chart_height_follows_card_height():
+    history = MetricHistory()
+    for value in (80.0, 98.9, 201.1, 120.0):
+        history.push("gen_tps", value)
+    for height in (6, 7, 12):
+        ctx = overview.RenderContext(
+            frame=1,
+            now=1000.0,
+            width=60,
+            height=height,
+            frame_data={"prometheus": _prom()},
+            history=history,
+        )
+        text = _render_text(overview.render_decode(ctx))
+        # 标题 1 行 + 大数字 1 行 + chart_height（height-4）行，正好填满卡片内容区
+        assert len(text.splitlines()) == height - 2
+        chart_lines = [
+            line for line in text.splitlines()
+            if any("\u2800" <= ch <= "\u28ff" for ch in line)
+        ]
+        assert chart_lines
+
+
+def test_recent_requests_rows_limit_scales_with_height():
+    limits: list[int] = []
+
+    def rows(limit=None, *, include_idle=False):
+        limits.append(int(limit or 0))
+        return [
+            SimpleNamespace(
+                sid=f"s{i:04d}",
+                state="idle",
+                phase="prefill",
+                tokens_est=100,
+                started_at=990.0,
+                source="inferred",
+            )
+            for i in range(int(limit or 0))
+        ]
+
+    tracker = SimpleNamespace(rows=rows)
+    for height, expected in ((5, 1), (6, 2), (13, 8), (31, 26)):
+        ctx = overview.RenderContext(
+            frame=1,
+            now=1000.0,
+            width=60,
+            height=height,
+            frame_data={"sessions": tracker},
+        )
+        _render_text(overview.render_recent_requests(ctx))
+        assert limits[-1] == expected
+
+
 def test_sample_host_fills_psutil_metrics(monkeypatch):
     fake = types.SimpleNamespace(
         virtual_memory=lambda: SimpleNamespace(used=20 * 1024**3, total=26 * 1024**3),

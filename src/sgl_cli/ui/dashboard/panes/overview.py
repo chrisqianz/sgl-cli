@@ -106,10 +106,16 @@ def _throughput_card(
     body.append(" tok/s", style="dim")
     if len(series) >= 2:
         body.append("\n")
-        # 三行 braille 折线：全 0 底 + 尖峰时方块档只剩孤立柱子，点阵才有曲线感
+        # braille 折线高度随卡片高度增长（小窗保底 2 行、大窗上限 8 行）：
+        # 全 0 底 + 尖峰时方块档只剩孤立柱子，点阵才有曲线感；卡片不再留大片空白。
+        chart_height = max(2, min(8, ctx.height - 4))
         body.append_text(
             braille_chart(
-                series, width=max(16, (ctx.width - 2) * 2), height=3, style=style, absolute=True
+                series,
+                width=max(16, (ctx.width - 2) * 2),
+                height=chart_height,
+                style=style,
+                absolute=True,
             )
         )
     elif value is None:
@@ -272,8 +278,15 @@ def render_session_latency(ctx: RenderContext) -> Any:
 def render_recent_requests(ctx: RenderContext) -> Any:
     """最近请求表：SessionTracker 的推断会话行（sglang 无请求级账单，如实标注）。"""
     tracker = ctx.get("sessions")
-    # 刚结束的请求也要留痕：只取活跃行时，服务一空闲第四排就是空表
-    rows = list(tracker.rows(limit=8, include_idle=True)) if hasattr(tracker, "rows") else []
+    # 刚结束的请求也要留痕：只取活跃行时，服务一空闲第四排就是空表。
+    # 行数随面板高度变化：矮窗先保数据行（标题+表头+1 行 = 3 内容行），
+    # 够高时才把脚注也放进同一面板；大窗可显示更多历史会话而不是留空白。
+    content_h = max(3, ctx.height - 2)
+    if content_h >= 5:
+        limit = content_h - 3  # 标题 + 表头 + 行 + 推断脚注正好填满
+    else:
+        limit = max(1, content_h - 2)  # 矮窗优先给数据行，暂不放脚注
+    rows = list(tracker.rows(limit=limit, include_idle=True)) if hasattr(tracker, "rows") else []
     header = title_text(t("pane.recent_requests"))
     if not rows:
         return _stack(header, empty_hint(t("pane.recent_requests_empty")))
@@ -298,5 +311,7 @@ def render_recent_requests(ctx: RenderContext) -> Any:
             for row in rows
         ],
     )
-    note = Text(t("pane.session_inferred"), style="dim italic")
-    return _stack(header, table, note)
+    if content_h >= 5:
+        note = Text(t("pane.session_inferred"), style="dim italic")
+        return _stack(header, table, note)
+    return _stack(header, table)
